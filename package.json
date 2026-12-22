@@ -1,0 +1,12 @@
+{
+  "name": "please-do-not-touch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A white page that asks not to be touched, and the porcelain world behind it.",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test \"tools/test/*.test.mjs\""
+  },
+  "engines": { "node": ">=18" }
+}

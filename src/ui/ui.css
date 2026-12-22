@@ -1,0 +1,71 @@
+/* The museum label: one face, one weight, two sizes, two inks and gold for what the visitor does. */
+:root {
+  --m: clamp(22px, 1rem + 2.1vw, 88px); /* the margin of the page, the same on every side */
+  --s: clamp(14.5px, .725rem + .25vw, 26px);
+  --ink: #1b1713; --hint: #7a4a12; --gold: #b07a1e; --light: 243 241 236;
+  --rise: cubic-bezier(.22, .1, .2, 1);
+}
+.night { --ink: #f3ede1; --hint: #ebc06a; --gold: #e0a83e; --light: 0 0 0;
+  --halo: drop-shadow(0 0 2px rgb(var(--light) / .5)) drop-shadow(0 0 8px rgb(var(--light) / .45)) drop-shadow(0 0 22px rgb(var(--light) / .35)) }
+.night, .night body { background: #0b0d12 }
+
+#ui { font-size: var(--s); line-height: 1.5; color: var(--ink); pointer-events: none; text-rendering: geometricPrecision; transition: color .4s }
+#ui p { margin: 0 }
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+/* Lines cross in place: the old one leaves first, the new one takes its time. */
+.next { opacity: 0 }
+.in { transition: opacity .9s var(--rise) }
+.out { opacity: 0; transition: opacity .35s ease-out }
+
+#shade { position: fixed; left: 0; bottom: 0; width: calc(50em + 2 * var(--m)); height: calc(13em + 3.5 * var(--m)); opacity: 0; transition: opacity 1.2s; background: radial-gradient(farthest-side at 0 100%, rgb(var(--light) / .72), rgb(var(--light) / .7) 40%, rgb(var(--light) / .56) 58%, rgb(var(--light) / .22) 80%, transparent) }
+.night #shade:has(+ #caption .in) { opacity: 1 } /* white porcelain right behind the text still leaves it 5:1; on the white page there is nothing to shade */
+#caption { position: fixed; left: max(var(--m), env(safe-area-inset-left)); bottom: calc(max(var(--m), env(safe-area-inset-bottom)) - .31em); width: min(26em, 100vw - 2 * var(--m)); filter: var(--halo, none) }
+#caption p { display: grid; min-height: 1.5em }
+#caption span { grid-area: 1 / 1; text-wrap: pretty }
+#caption .out { position: absolute; left: 0; right: 0 }
+#caption .title { font-size: 1.32em; line-height: 1.35; min-height: 1.35em }
+#caption .hint { margin-top: .5em; color: var(--hint); transition: color .4s }
+
+/* The way into the menu is a flaw: the corner of the page is cracked. Hover fills it with gold, opening runs the seam down the margin. */
+#chrome { position: fixed; top: 0; right: 0; transition: opacity .3s }
+#mark, #menu :is(label, button) { pointer-events: auto } /* and nothing else: the closed menu still has a box, and the page under it is there to be touched */
+.idle #chrome:not(:has(:focus-visible, [aria-expanded=true])) { opacity: 0; transition-duration: 1.4s }
+.idle #stage { cursor: none }
+#chrome :is(button, label) { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer }
+#chrome::before { content: ""; position: fixed; inset: 0; background: rgb(var(--light) / .7); opacity: 0; pointer-events: none; transition: opacity .5s } /* the house lights go down */
+#chrome:has([aria-expanded=true])::before { opacity: 1; pointer-events: auto }
+#mark { position: absolute; top: 0; right: 0; outline: 0; width: max(64px, var(--m) * 1.4); height: 64px }
+#mark svg { position: absolute; top: 0; right: calc(max(20px, var(--m) * .45) - 80px); width: 120px; height: 340px; pointer-events: none; fill: none; stroke: currentColor; opacity: .75 }
+#mark .gilt { fill: var(--gold); stroke: none; opacity: 1; clip-path: inset(0 0 100% 0); transition: clip-path .5s var(--rise) }
+#mark:is(:hover, :focus-visible) .gilt { clip-path: inset(0 0 276px 0) } /* it runs a little further than the crack did */
+#mark[aria-expanded=true] .gilt { clip-path: inset(0); transition-duration: 1.2s }
+
+#menu { position: relative; display: flex; flex-direction: column; align-items: flex-end; max-height: calc(100dvh - 64px); overflow: hidden auto; scrollbar-width: none; margin: 64px calc(max(var(--m), 36px, env(safe-area-inset-right)) - .6em) 0 var(--m); padding-right: .6em; visibility: hidden; filter: var(--halo, none); transition: visibility 0s .25s }
+[aria-expanded=true] + #menu { visibility: visible; transition-delay: 0s }
+#menu > * { opacity: 0; transition: opacity .25s }
+[aria-expanded=true] + #menu > * { opacity: 1; transition: opacity .6s var(--rise) calc(.1s + .07s * var(--i)) }
+.row { display: flex; flex-wrap: wrap; justify-content: flex-end }
+#menu :is(label, button), .row > span { min-height: 44px; display: flex; align-items: center; padding: 0 .6em }
+#menu > :is(label, button), .row { margin-right: -.6em }
+.row > span { margin-right: .7em }
+#menu input { position: absolute; opacity: 0; pointer-events: none }
+#menu label span { position: relative; color: color-mix(in srgb, var(--ink) 66%, transparent); transition: color .3s }
+#menu label:hover span, #menu :checked + span { color: var(--ink) }
+#menu label span::after { content: ""; position: absolute; inset: auto 0 .02em; height: 1px; background: var(--gold); transform: scaleX(0); transform-origin: right; transition: transform .45s var(--rise) }
+#menu :checked + span::after { transform: none; transform-origin: left }
+#menu button:hover { color: var(--hint) }
+#ui :is(input:focus-visible + span, #menu button:focus-visible span) { outline: 1.5px solid var(--gold); outline-offset: .32em }
+#menu button { outline: 0 }
+#mark:focus-visible { outline: 1.5px solid var(--gold) }
+:root:has(#stage:focus-visible)::after { content: ""; position: fixed; inset: 6px; outline: 1.5px solid var(--gold); pointer-events: none; opacity: .8; transition: opacity 1.4s }
+.idle:has(#stage:focus-visible)::after { opacity: 0 } /* the whole page has the keyboard: said once, then the picture is left alone */
+
+#stats { position: fixed; top: 10px; left: 12px; font-size: 11px; opacity: .7; white-space: pre }
+
+.fatal :is(#stage, #chrome, #caption, #stats) { display: none }
+
+#label { transition: opacity .3s }
+@media (max-width: 600px), (max-height: 480px) { #ui:has(#mark[aria-expanded=true]) #label { opacity: 0 } } /* on a phone, held either way, the menu reaches the middle of the page */
+
+@media (prefers-reduced-motion: reduce) { #mark .gilt, #menu label span::after { transition: none } }

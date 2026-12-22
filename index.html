@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" class="blank">
+<head>
+<meta charset="utf-8">
+<title>Please do not touch</title>
+<meta name="claude:search" content="An interactive real-time 3D experience in porcelain, lacquer and gold. It opens as a blank white page with a museum label asking you not to touch it; touch it and the page cracks and shatters, and behind it a swallow, an orchard, a whale and a moon are waiting to be mended. Tap to break, hold to mend, with sound, in English and French. Made with WebGL 2 and three.js.">
+<meta name="description" content="A blank page with a museum label: please do not touch. A real-time 3D piece in porcelain, lacquer and gold, to break and to mend.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f1ec">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="./assets/fonts/ShipporiMincho-Medium.label.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* First paint: the finished page. Everything else is in src/ui/ui.css. */
+@font-face { font-family: Label; src: url(./assets/fonts/ShipporiMincho-Medium.label.woff2) format("woff2"); font-display: block }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #f3f1ec }
+body { font-family: Label, "Iowan Old Style", "Palatino Linotype", Georgia, serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: 0 }
+.blank #stage { opacity: 0 } /* a WebGL canvas is black until its first frame */
+#label { position: fixed; inset: 0 0 5vh; margin: 0; display: grid; place-content: center; justify-items: center; font-size: clamp(21px, 1.1rem + .5vw, 44px); line-height: 1.5; text-align: center; text-rendering: geometricPrecision; color: #1b1713; pointer-events: none }
+#label > span { grid-area: 1 / 1; position: relative; white-space: nowrap }
+#label > span::after { content: ""; position: absolute; inset: auto 0 -.35em; height: 1px; background: currentColor; opacity: .55; transform: scaleX(var(--got, 0)); transform-origin: left; transition: transform .5s ease-out } /* what has arrived so far */
+.fatal #label > span { white-space: normal; max-width: min(22em, 84vw); text-wrap: balance }
+</style>
+<noscript><style>#label { display: none }</style></noscript>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<link rel="modulepreload" href="./vendor/three/three.module.min.js">
+</head>
+<body>
+<canvas id="stage" role="application" tabindex="0" aria-labelledby="live"></canvas>
+<main id="ui">
+  <p id="label"><span>Please wait.</span></p>
+  <p id="live" role="status"></p>
+</main>
+<script>
+// Before the first paint: the label speaks the visitor's language, and says so at once if the browser is too old to load the work.
+(function () {
+  var lang, old = !(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap')), text = document.querySelector('#label > span');
+  try { lang = JSON.parse(localStorage.getItem('please-do-not-touch')).lang } catch (e) { /* nothing saved, or a sandboxed frame */ }
+  if ((lang || navigator.language || 'en').slice(0, 2) === 'fr') { document.documentElement.lang = 'fr'; text.textContent = 'Veuillez patienter.' }
+  if (old) { document.documentElement.className = 'fatal'; text.textContent = document.documentElement.lang === 'fr' ? 'Cette œuvre ne peut pas être montrée sur cet appareil\u00a0: elle demande WebGL\u00a02.' : 'This work cannot be shown on this device: it needs WebGL\u00a02.' }
+})();
+</script>
+<noscript><p style="position: fixed; inset: 0; margin: auto; height: fit-content; padding: 0 2em; text-align: center; line-height: 1.7">This work cannot be shown on this device: it needs JavaScript and WebGL&nbsp;2.<br><span lang="fr">Cette œuvre ne peut pas être montrée sur cet appareil&nbsp;: elle demande JavaScript et WebGL&nbsp;2.</span></p></noscript>
+<link rel="stylesheet" href="./src/ui/ui.css">
+<script type="module" src="./src/main.js" onerror="document.documentElement.className = 'fatal'; document.querySelector('#label > span').textContent = document.documentElement.lang === 'fr' ? 'Quelque chose s’est perdu en route. Veuillez recharger la page.' : 'Something was lost on the way. Please reload the page.'"></script>
+</body>
+</html>
