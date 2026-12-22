@@ -4,7 +4,7 @@ import { PAINT } from '../render/ceramic.js';
 
 const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), n = new THREE.Vector3(), V = () => new THREE.Vector3();
 // shape, x, z, height, how far it lies over, heading, painted motif: the flotsam the swallow weaves through on the way to the island
-const PLAN = [['meiping', -4.5, -34, 5.2, .32, .4, 4], ['bowl', 6, -52, 3.4, .22, 1.9, 2], ['moonjar', -8, -78, 6.4, .5, 3.1, 7], ['bottle', 7.5, -96, 7.5, .62, 5.2, 0], ['bowl', -3, -118, 2.6, .9, .3, 6], ['meiping', 13, -140, 6.6, 1.1, 2.4, 5], ['moonjar', -14, -150, 4.6, .2, 4.4, 3], ['bowl', 1.35, -3.6, .13, .10, 1.2, 8]]; // the last one is a real tea bowl, right where the page stood
+const PLAN = [['meiping', -4.5, -34, 5.2, .32, .4, 4], ['bowl', 6, -52, 3.4, .22, 1.9, 2], ['moonjar', -8, -78, 6.4, .5, 3.1, 7], ['bottle', 7.5, -96, 7.5, .62, 5.2, 0], ['bowl', -3, -118, 2.6, .9, .3, 6], ['meiping', 13, -140, 6.6, 1.1, 2.4, 5], ['moonjar', 1, -151, 6.4, .2, 4.4, 3], ['bowl', 1.35, -3.6, .13, .10, 1.2, 8]]; // the last one is a real tea bowl, right where the page stood
 
 /** Shipwrecked vessels: afloat, cracked, painted. Later their shards go into the whale. */
 export class Vessels {

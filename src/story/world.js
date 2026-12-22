@@ -49,9 +49,10 @@ export class World {
 
   /** Compile every program and draw with it once, behind the white page: nothing may be left to build in the middle of the story. The first true frame is on the canvas when this returns. */
   async warm() {
-    const { renderer: r, scene, sea, dust } = this, was = []; await Promise.all([compile(r, scene), compile(r, cast([...sea.programs, dust.sim])), compile(r, dust.scene), this.post.warmup()]);
-    this.sea.impulse(0, 0, 1, 1); this.sea.pour(0, 0, 1, 1, 1, 0); dust.emit({ x: 0, y: -1, z: 0, n: 1, life: .01 }); this.frame(1 / 60); this.sea.clear(); // a still sea and an empty air skip their passes: stir them
+    const { renderer: r, scene, sea, dust, direct } = this, was = []; for (const s of [this.moon, ...this.vessels.all]) s.set.corners; /* what the whale may run into: measured now, not at the first blow */ await Promise.all([compile(r, scene), compile(r, cast([...sea.programs, dust.sim])), compile(r, dust.scene), this.post.warmup()]);
+    this.sea.impulse(0, 0, 1, 1); this.sea.pour(0, 0, 1, 1, 1, 0); dust.emit({ x: 0, y: -1, z: 0, n: 1, life: .01 }); this.direct = null; this.frame(1 / 60); this.direct = direct; this.sea.clear(); // a still sea and an empty air skip their passes: stir them. The story waits, and says nothing yet
     scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); this.engine.render(1 / 60); for (const [o, visible, frustumCulled] of was) Object.assign(o, { visible, frustumCulled });
+    const gl = r.getContext(), drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await new Promise(f => setTimeout(f, 20)); while (gl.getSyncParameter(drawn, gl.SYNC_STATUS) === gl.UNSIGNALED); gl.deleteSync(drawn); // "Please wait." lasts until the first blow can be answered at once
   }
 
   resize(w, h, dpr = devicePixelRatio) {

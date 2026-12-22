@@ -43,11 +43,11 @@ export class Whale {
   constructor(world) {
     const a = world.assets.whale, m = this.meta = a.meta.rig, rig = createWhaleRig(m); this.w = world;
     this.rig = { ...rig, params: {}, T: new Float32Array(rig.count * 3), Q: new Float32Array(rig.count * 4) };
-    const s = this.set = world.wire(new ShardSet(a, { mode: PAINT.YOBI, rig: this.rig, seed: 4, seamWidth: .034, seamHeight: .012, ceramic: { uPaintScale: { value: .42 }, uAccent: { value: .42 }, uThin: { value: .08 } } }), .85, .6); this.object = s.object; s.seamMat.uniforms.uSeam.value.w = 24; /* where it bends, its gold has a long way to stretch */
+    const s = this.set = world.wire(new ShardSet(a, { mode: PAINT.YOBI, rig: this.rig, seed: 4, seamWidth: .034, seamHeight: .012, ceramic: { uPaintScale: { value: .42 }, uAccent: { value: .42 }, uThin: { value: .08 } } }), .85, .6); this.object = s.object; s.seamMat.uniforms.uSeam.value.w = 90; /* where it bends, its gold has a long way to stretch */
     this.p = s.root.p; this.q = s.root.q; this.top = Math.max(...m.ridge.map(r => r[1])); this.phase = 0; this.beat = this.tempo = .55; /* radians a second: now, and soon */ this.was = new THREE.Vector3(); this.v = new THREE.Vector3(); this.head = this.spin = 0; /* where it was, how fast it goes and turns */ this.goal = { amp: 0, turn: 0, arch: 0, flap: 0, sweep: .2, breathe: 0, steer: 0 }; this.pose = new Follow(0, 0, 0, 0, 0, 0, 0); this.lag = 4;
     const J = this.rig.joints; this.rig.params.bend = new Float64Array(J.length * 3); this.rest = J.map((j, i) => J[i + 1] ? Math.atan2(j[1] - J[i + 1][1], j[2] - J[i + 1][2]) : 0); this.s = this.pace = this.load = 0; // metres swum, metres a second, how hard the water presses on the flippers
     this.eyes = m.eyes.map(e => { const y = new Eye(e); y.i = this.nearest(...e.center); this.object.add(y.mesh); return y; }); this.gaze = null; this.open = new Follow(0); this.awake = 0; this.solid = false; /* whole enough for the world to bump into */ this.wet = new Float32Array(m.bones.length); this.length = m.bones.map(b => Math.hypot(...b.head.map((x, i) => x - b.tail[i]))); this.since = 9;
-    const ridge = this.top + 5; this.hull = new Hull(s, m.bones, [1, 2, 3, 4, 5, 6].map(j => [j, [0, ridge, m.bones[j].head[2]], [0, ridge, m.bones[j].tail[2]], 8])); rig.pose({}, this.rig.T, this.rig.Q); // the last six are its orchard
+    const over = z => [0, this.ground(0, z).y + 4, z]; this.hull = new Hull(s, m.bones, [[0, 53, 42], ...[1, 2, 3, 4, 5, 6].map(j => [j, m.bones[j].head[2], m.bones[j].tail[2]])].map(([j, a, b]) => [j, over(a), over(b), 4, 10]).concat([[4, [-10, 22, 0], [-10, 22, -18], 8, 8]])); rig.pose({}, this.rig.T, this.rig.Q); // the last eight: its orchard, and the place where the visitor rides
     this.map = Int16Array.from({ length: 14 * 60 }, (_, c) => this.ground((c % 14 - 6.5) * 2, (c / 14 | 0) * 2 - 46).i); // of its back, two metres a cell: a plate is twice that
     this.sink();
   }
@@ -88,10 +88,10 @@ export class Whale {
 
   /**
    * Swim along a way, towards `v` metres a second. The body does not turn on the spot and does not slide: every joint of the spine passes where the snout has passed.
-   * The stroke comes from the effort: strong when it climbs or gathers speed, and in between it glides. lift: metres it still hovers, towards the visitor. firm 0..1: how far it has left the shape it slept in.
+   * The stroke comes from the work: against the air, to climb, to gather speed. On the way down it glides. lift: metres it still hovers, towards the visitor. firm 0..1: how far it has left the shape it slept in.
    */
   swim(way, v, dt, lift = 0, firm = 1) {
-    const { joints: J, hub, params: { bend: b } } = this.rig, n = J.length, g = this.goal, was = this.pace; this.pace += clamp((v - was) * 1.1, -7, 7) * dt; this.s += this.pace * dt; const s = this.s - J[hub][2];
+    const { joints: J, hub, params: { bend: b } } = this.rig, n = J.length, g = this.goal, push = clamp((v - this.pace) * 1.1, -7, 3.5); this.pace += push * (push > 0 ? 2 * Math.cos(this.phase) ** 2 : 1) * dt; /* it only gathers speed while its tail sweeps */ this.s += this.pace * dt; const s = this.s - J[hub][2];
     way.at(this.s, at[n], Z, Y); this.q.slerp(Way.frame(Z, Y, q), firm); this.p.copy(at[n]).sub(X.fromArray(J[hub]).applyQuaternion(this.q)); this.p.z += lift; const climb = Z.y, home = q.copy(this.q).conjugate();
     for (let i = 0; i < n; i++) way.at(s + J[i][2], at[i], null, back[i]);
     for (let i = 0; i < n - 1; i++) {
@@ -99,7 +99,7 @@ export class Whale {
       b[i * 3] = yaw * firm; b[i * 3 + 1] = (up - this.rest[i]) * firm; b[i * 3 + 2] = firm * Math.atan2(Y.z * sy - Y.x * cy, Y.y * Math.cos(up) - (Y.x * sy + Y.z * cy) * su);
     }
     g.turn = g.arch = 0; g.steer = clamp((b[3] - b[21]) * 2, -1, 1); this.load = clamp((b[4] - b[22]) * 1.4, -1, 1); // how much it bends, from the chest to the loins
-    const effort = clamp(.42 * (this.pace / 30) ** 2 + (dt > 0 ? .07 * Math.max(0, this.pace - was) / dt : 0) + (climb > 0 ? .75 : .5) * climb); g.amp = (.26 + .7 * effort) * (1 - .4 * (.5 - .5 * Math.cos(this.phase / 4)) * (1 - effort)); this.tempo = Math.max(.3, .047 * this.pace) * (.55 + .5 * effort);
+    const work = Math.sqrt(Math.max(0, (this.pace / 30) ** 2 + .14 * push + 1.75 * climb)), amp = 1 - .75 * Math.exp(-1.6 * work); g.amp = amp * (1 - .3 * (.5 - .5 * Math.cos(this.phase / 4)) * Math.exp(-work)); this.tempo = Math.max(.3, 1.1 * work / amp); // the thrust of a tail is the square of its speed
   }
 
   /** A breath of gold dust, sixty metres high. */

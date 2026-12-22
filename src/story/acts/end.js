@@ -18,7 +18,7 @@ export class EndAct {
     const { w, page } = this; if (!this.ready || this.opened) return; const [x, y] = page.hit(w.input.x, w.input.y), p = V(CENTRE.x + x, CENTRE.y + y, .012); page.set.ring(p, 2.6, 1.7, .10); page.set.shake(p.x, p.y, 0, .18, 1.6); w.hear('ring', p, { size: .3 }); this.at = [x, y];
   }
 
-  update(dt) { if (this.opened) this.w.orchard.petals.u.uFall.value = .8 * smooth(1.2, 4.5, this.t = (this.t ?? 0) + dt); } // the petals come in through the opening
+  update(dt) { const { w } = this; if (!this.opened) return; w.orchard.petals.u.uFall.value = .8 * smooth(1.2, 4.5, this.t = (this.t ?? 0) + dt); /* the petals come in through the opening */ w.whale.swim(w.ways.round, 17, dt); }
 
   *script() {
     const { w, page } = this;
@@ -27,7 +27,7 @@ export class EndAct {
     w.hear('seam', CENTRE, { size: .6 }); yield 4.2; w.ui.caption({ title: 'end.title', note: ['end.note', { date: new Date() }] }); w.grow(.02, 1.4); w.drop.light = .12; w.drop.reset(...w.aim().toArray()); yield 2.4;
     // it says so itself
     this.ready = true; w.ui.say?.('end.touch'); yield orAfter(26, () => this.at); if (!this.at) { this.at = [0, 0]; page.set.ring(CENTRE, 2.6, 1.7, .1); } w.night(true); w.light.go('fall', .3); yield .55; // night has fallen behind the page before it opens
-    this.opened = true; w.ui.clear(); page.set.ring(V(CENTRE.x + this.at[0], CENTRE.y + this.at[1], 0), 3.2, 1.1, .3); w.hear('resonance', CENTRE, { size: .7 }); stage(w); w.light.go('gallery', 2.6); w.ui.theme(1); w.reach = null; page.open(this.at); w.drop.light = 1;
+    this.opened = true; w.ui.clear(); page.set.ring(V(CENTRE.x + this.at[0], CENTRE.y + this.at[1], 0), 3.2, 1.1, .3); w.hear('resonance', CENTRE, { size: .7 }); stage(w, -15); w.light.go('gallery', 2.6); w.ui.theme(1); w.reach = null; page.open(this.at); w.drop.light = 1;
     w.rig.shot({ eye: V(CENTRE.x + this.at[0] * .6, CENTRE.y + this.at[1] * .5, 2.6), look: V(this.at[0] * .4, 1.5, -6), fov: 36, exact: true, fstop: 5.6, focus: 2.6, lag: 2.6 }); yield 1.7;
     w.grow(.05, 2); w.rig.shot({ eye: V(.2, 1.5, -2.4), look: V(1.5, 4.2, -30), fov: 46, fstop: 8, focus: 18, lag: 4.2 }); yield 3.6; page.gone = true; page.object.visible = false;
   }

@@ -11,7 +11,7 @@ export class FlightAct {
 
   enter(cold) {
     const { w } = this, { whale: a } = w; w.night(true); if (cold) { w.light.go('deep', 0); w.drop.light = 1; w.ui.theme(1); w.time(1, 0); w.awaken(); w.grow(1.2, 0); w.rig.shot({ eye: V(140, 6, -130), look: V(90, 34, -230), fov: 42, focus: 100 }, true); }
-    a.s = ASLEEP; a.pace = 0; w.canHold = true; w.reach = null; w.grow(1.4, 3); w.ui.clear(); w.sea.setWindow(200, -280, 420);
+    a.s = ASLEEP; a.pace = 0; a.goal.arch = .8; /* it lifts its tail */ w.canHold = true; w.reach = null; w.grow(1.4, 3); w.ui.clear(); w.sea.setWindow(200, -280, 420);
     w.flock.follow = () => V(0, 40, -14).applyQuaternion(a.q).add(a.p); w.flock.size = 40; w.swallow.speed = 45;
   }
 

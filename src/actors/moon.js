@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ShardSet, REST, LOCKED } from '../sim/shards.js';
+import { ShardSet, REST, FREE, LOCKED } from '../sim/shards.js';
 import { PAINT } from '../render/ceramic.js';
 import { clamp } from '../core/motion.js';
 
@@ -29,13 +29,13 @@ export class Moon {
   /** The visitor passes through the veil: pieces drift aside, turn over, and lean after the gold when it calls. */
   stir(p, dt, pull, now) {
     const { set: s, own } = this, D = s.D, r = 46; for (const i of own) {
-      if (s.mode[i] !== REST) continue; const k = i * 8, x = D[k] - p.x, y = D[k + 1] - p.y, z = D[k + 2] - p.z, d = Math.sqrt(x * x + y * y + z * z); if (d > r || d < 1e-3) continue;
+      if (s.mode[i] !== REST && s.mode[i] !== FREE) continue; const k = i * 8, x = D[k] - p.x, y = D[k + 1] - p.y, z = D[k + 2] - p.z, d = Math.sqrt(x * x + y * y + z * z); if (d > r || d < 1e-3) continue;
       const f = (1 - d / r) ** 2 * dt * (pull > .1 ? -7 * pull : 9) / d; D[k] += x * f; D[k + 1] += y * f; D[k + 2] += z * f; q2.setFromAxisAngle(ax.set(s.R[i * 4] - .5, s.R[i * 4 + 1] - .5, s.R[i * 4 + 2] - .5).normalize(), (1 - d / r) * dt * 1.4); q.fromArray(D, k + 4).premultiply(q2).toArray(D, k + 4); this.moved = true;
     }
     if (this.moved) { s.tex.needsUpdate = true; this.moved = false; }
   }
   /** Struck lightly: the piece turns over once and rings. */
-  knock(i) { const s = this.set; if (s.mode[i] === LOCKED) s.shake(...s.at(i).toArray(), 22, RADIUS * .3); else if (s.mode[i] === REST) { const k = i * 8; q.fromArray(s.D, k + 4).premultiply(q2.setFromAxisAngle(ax.set(0, 1, 0), .6)).toArray(s.D, k + 4); s.tex.needsUpdate = true; } }
+  knock(i) { const s = this.set; if (s.mode[i] === LOCKED) s.shake(...s.at(i).toArray(), 22, RADIUS * .3); else { if (s.mode[i] === REST) { s.frame(i, ax, q); s.place(i, ax.x, ax.y, ax.z, q, FREE); } if (s.mode[i] === FREE) s.A[i * 3 + 1] += 1.2; } }
 
   /** Everything that belongs to the moon comes home; the far end of the veil last. */
   call(time) { const s = this.set, own = new Set(this.own); s.arc = .35; s.call(i => { const d = s.at(i).distanceTo(AT) / RADIUS; return d < 1.1 ? s.R[i * 4] * time * .3 : time * (.06 + .62 * clamp((d - .6) / 3.6)) + s.R[i * 4] * time * .1; }, i => time * (.16 + .1 * s.R[i * 4 + 1]), i => own.has(i)); }

@@ -159,24 +159,31 @@ export class ShardSet {
     this.awake = true;
   }
 
+  /** The outermost corners of every shard, before `scale`: how far it really reaches, whichever way it lies. */
+  get corners() {
+    const { n, asset: { aPos: P, aShard, meta } } = this, w = WAYS.length; if (this.asset.corners) return this.asset.corners; const E = this.asset.corners = new Float32Array(n * w), most = new Float32Array(n * w / 3);
+    for (let v = 0; v < aShard.length; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], o = aShard[v] * w; for (let c = 0; c < w; c += 3) { const r = x * WAYS[c] + y * WAYS[c + 1] + z * WAYS[c + 2]; if (r > most[(o + c) / 3]) { most[(o + c) / 3] = r; E[o + c] = x; E[o + c + 1] = y; E[o + c + 2] = z; } } }
+    for (let i = 0; i < E.length; i++) E[i] *= meta.scale / 32767; return E;
+  }
+
   /** A body runs into the shards: loose ones are thrown out of its way and spin, called ones slide around it, mended ones rattle. hit(i, x, y, z, speed): where it struck, and how hard. */
   strike(hull, hit) {
-    const { n, mode, D, V, A, N, OV, from, U, radius, root: { q: rq } } = this, half = this.asset.meta.thick * this.scale / 2, inv = tq.copy(rq).conjugate(), s = new THREE.Vector3();
+    const { n, mode, D, V, A, OV, from, U, radius, scale, corners, root: { q: rq } } = this, inv = tq.copy(rq).conjugate(), s = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
-      const m = mode[i], k = i * 8, a = i * 3; if (m === HIDDEN) continue; this.at(i, tv); const { x, y, z } = tv, far = hull.reach + radius[i]; if ((x - hull.c.x) ** 2 + (y - hull.c.y) ** 2 + (z - hull.c.z) ** 2 > far * far) continue;
-      Z[0] = D[k + 4]; Z[1] = D[k + 5]; Z[2] = D[k + 6]; Z[3] = D[k + 7]; rotate(Z, N[a], N[a + 1], N[a + 2]); if (m === LOCKED) { s.fromArray(X).applyQuaternion(rq); X[0] = s.x; X[1] = s.y; X[2] = s.z; }
-      const o = hull.skin(x, y, z, true, X, half, radius[i]), deep = o.e - o.d; if (deep <= 0) continue; const { x: nx, y: ny, z: nz } = o, c = nx * X[0] + ny * X[1] + nz * X[2], w = Math.sqrt(Math.max(0, 1 - c * c)), r = radius[i] * .8;
+      const m = mode[i], k = i * 8, a = i * 3; if (m === HIDDEN) continue; this.at(i, tv); const { x, y, z } = tv, far = hull.reach + radius[i]; if ((x - hull.c.x) ** 2 + (y - hull.c.y) ** 2 + (z - hull.c.z) ** 2 > far * far || hull.skin(x, y, z, true).d > radius[i]) continue;
+      this.frame(i, tv, tr); tr.toArray(Z); for (let c = 0, o = i * WAYS.length; c < WAYS.length; c += 3) { rotate(Z, corners[o + c] * scale, corners[o + c + 1] * scale, corners[o + c + 2] * scale); E[c] = X[0]; E[c + 1] = X[1]; E[c + 2] = X[2]; }
+      const o = hull.skin(x, y, z, true, radius[i], E), deep = -o.d; if (deep <= 0) continue; const { x: nx, y: ny, z: nz, px: cx, py: cy, pz: cz } = o;
       hull.speed(s); const l = m === LOCKED; if (l) tv.fromArray(OV, i * 6).applyQuaternion(rq); else tv.fromArray(V, a); const vx = tv.x - s.x, vy = tv.y - s.y, vz = tv.z - s.z, vn = vx * nx + vy * ny + vz * nz;
       if (l) { if (vn < -1) { s.set(nx, ny, nz).multiplyScalar(-vn).applyQuaternion(inv); for (let b = 0; b < 3; b++) OV[i * 6 + b] += s.getComponent(b); this.hot[i] = 1; } }
       else if (m === CALLED) { const u = U[i], e = u * u * u * (u * (u * 6 - 15) + 10); if (e < .9) { const f = deep / (1 - e); from[k] += nx * f; from[k + 1] += ny * f; from[k + 2] += nz * f; } }
       else {
         if (m === REST) { mode[i] = FREE; D[k + 3] = CODE[FREE]; } D[k] += nx * deep; D[k + 1] += ny * deep; D[k + 2] += nz * deep;
-        if (vn < 0) { // it bounces off, dragged along a little, and turns about the corner that was hit
-          const j = -1.2 * vn, jx = nx * j - (vx - nx * vn) * .3, jy = ny * j - (vy - ny * vn) * .3, jz = nz * j - (vz - nz * vn) * .3, g = w > 1e-3 ? r / w : 0, h = c < 0 ? -half : half, cx = -(h * X[0] + g * (nx - c * X[0])), cy = -(h * X[1] + g * (ny - c * X[1])), cz = -(h * X[2] + g * (nz - c * X[2])), I = 1 / (.45 * r * r);
+        if (vn < 0) { // it bounces off, dragged along a little, and turns about the place where it was hit
+          const j = -1.2 * vn, jx = nx * j - (vx - nx * vn) * .3, jy = ny * j - (vy - ny * vn) * .3, jz = nz * j - (vz - nz * vn) * .3, I = 10 / radius[i] ** 2;
           V[a] += jx; V[a + 1] += jy; V[a + 2] += jz; A[a] += (cy * jz - cz * jy) * I; A[a + 1] += (cz * jx - cx * jz) * I; A[a + 2] += (cx * jy - cy * jx) * I; const spin = Math.hypot(A[a], A[a + 1], A[a + 2]); if (spin > 1.3) for (let b = 0; b < 3; b++) A[a + b] *= 1.3 / spin; // something this large turns slowly
         }
       }
-      this.awake = true; if (vn < -1) { if (this.now - this.met[i] > .4) hit?.(i, x - nx * o.d, y - ny * o.d, z - nz * o.d, -vn); this.met[i] = this.now; } // what stays in touch is heard once
+      this.awake = true; if (vn < -1) { if (this.now - this.met[i] > .4) hit?.(i, x + cx + nx * deep, y + cy + ny * deep, z + cz + nz * deep, -vn); this.met[i] = this.now; } // what stays in touch is heard once
     }
     if (this.awake) this.tex.needsUpdate = true;
   }
@@ -244,7 +251,7 @@ export class ShardSet {
   dispose() { this.object.removeFromParent(); for (const o of this.object.children) { o.geometry.dispose(); o.material.dispose(); } this.tex.dispose(); this.restTex.dispose(); }
 }
 
-const go = { x: 0, z: 0 }, tv = new THREE.Vector3(), tq = new THREE.Quaternion(), Z = new Float32Array(4), X = new Float32Array(3);
+const go = { x: 0, z: 0 }, tv = new THREE.Vector3(), tq = new THREE.Quaternion(), tr = new THREE.Quaternion(), Z = new Float32Array(4), X = new Float32Array(3), WAYS = [-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(y => [-1, 0, 1].flatMap(z => x || y || z ? [x, y, z] : []))), E = new Float32Array(WAYS.length); // the 26 ways out of a cube
 function V_smooth(x, a, b) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
 /** X = q * (x, y, z) */
 function rotate(q, x, y, z) { const cx = 2 * (q[1] * z - q[2] * y), cy = 2 * (q[2] * x - q[0] * z), cz = 2 * (q[0] * y - q[1] * x); X[0] = x + q[3] * cx + q[1] * cz - q[2] * cy; X[1] = y + q[3] * cy + q[2] * cx - q[0] * cz; X[2] = z + q[3] * cz + q[0] * cy - q[1] * cx; }

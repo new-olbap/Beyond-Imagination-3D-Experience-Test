@@ -74,13 +74,13 @@ Hand-written ES modules, GLSL and Python, about 5,500 lines of JavaScript and sh
 - *Gold seams* (`src/render/gold.js`): beads of metal between neighbouring shards, stretched while the pieces move, poured from the point you hold.
 
 **The whale**
-- *It swims, it is not moved* (`src/creatures/way.js`, `src/actors/whale.js`): every joint of its spine passes where its snout has passed, so nothing ever slides sideways. It leans into the turns, beats its tail hard when it climbs, and glides in between.
-- *It is solid* (`src/sim/hull.js`): a tapered capsule around every bone, as thick as the plates on it. The pieces of the moon are knocked aside, spin and chime; vessels are pushed away, heel over and drift back; birds part around it; your gold and the camera slide along its skin.
+- *It swims, it is not moved* (`src/creatures/way.js`, `src/actors/whale.js`): every joint of its spine passes where its snout has passed, so nothing slides sideways. Only over the last ninety metres of the leap does it also close in on the moon, straight away from the eye. It leans into the turns, beats its tail as hard as the climb and the speed ask for, gains speed with each sweep, and glides on the way down.
+- *It is solid* (`src/sim/hull.js`): a capsule around every bone, tapered, flattened and fitted to the plates on it. The pieces of the moon meet it with their own corners, so they stay where they are until it touches them; then they are knocked aside, spin and chime, and none of them flies through you while you ride. Vessels are pushed away, heel over and drift back; birds part around it; your gold and the camera slide along its skin.
 - *It is wet*: every part that crosses the surface pushes a wave, throws up drops and mist where it hits hard, leaves a lace of gold behind, and streams for a while once it is out.
 
 **Light and matter**
 - Layered ceramics (`src/render/ceramic.js`): clay, glaze that pools and thins, cobalt under it, gilding over it, crackle, pinholes, warm translucency on thin edges, sixteen painted motifs. A shard shows the drawing of the vessel it came from.
-- Black lacquer (`src/render/lacquer.js`, `src/sim/sea.js`): planar reflections bent by a GPU wave simulation, gold flakes in depth, and a fluid simulation of the gold you spill on it. Smooth as a mirror near a hand, an ocean near a whale: far out, seven trains of wind waves run through each other. Each fades before it is finer than a pixel, and what is lost that way comes back as the path of the moon on the water.
+- Black lacquer (`src/render/lacquer.js`, `src/sim/sea.js`): planar reflections bent by a GPU wave simulation, gold flakes in depth, and a fluid simulation of the gold you spill on it. Smooth as a mirror near a hand, an ocean near a whale: from a few metres out, seven trains of wind waves run through each other. Each fades before it is finer than a pixel, and what is lost that way comes back as the path of the moon on the water.
 - The visitor (`src/render/drop.js`): a ray-marched drop of liquid metal on a spring. Its thread thins and breaks into beads, as real liquid threads do.
 - Analytic studio lights instead of an environment map, so that the mood can change in every frame; one shadow map; the drop is a lamp.
 - The lens (`src/render/post.js`): horizon-based ambient occlusion, two-layer depth of field with separate discs for bright specks and cat's-eye bokeh, camera motion blur, eye adaptation, a small bloom, a tone curve made for gold and cobalt, sharpening, edge-aware upscaling, dithering.
@@ -114,18 +114,19 @@ What could be measured there, over a whole visit at *High*, per image:
 
 | | Triangles | Draw calls | Script time: mean / 90 % under |
 |---|---|---|---|
-| The page | 0.1 – 2.2 M | 34 – 81 | 4.1 ms / 7.0 ms |
-| The swallow | 0.9 – 3.3 M | 41 – 83 | 2.9 ms / 3.9 ms |
-| The orchard | 3.7 – 5.3 M | 61 – 98 | 3.6 ms / 4.5 ms |
-| The island | 3.5 – 5.9 M | 83 – 132 | 4.2 ms / 5.8 ms |
-| The flight | 3.0 – 4.8 M | 82 – 124 | 4.7 ms / 6.0 ms |
-| The moon | 2.3 – 3.9 M | 41 – 104 | 4.5 ms / 5.6 ms |
-| The page again | 0.2 – 4.1 M | 34 – 129 | 3.4 ms / 4.7 ms |
-| Permanent collection | 3.2 – 3.7 M | 96 – 122 | 3.9 ms / 4.7 ms |
+| The page | 0.1 – 2.2 M | 34 – 81 | 4.0 ms / 6.4 ms |
+| The swallow | 0.9 – 3.4 M | 41 – 83 | 3.4 ms / 5.5 ms |
+| The orchard | 3.7 – 5.3 M | 62 – 99 | 4.1 ms / 5.1 ms |
+| The island | 3.5 – 5.9 M | 83 – 132 | 5.5 ms / 7.0 ms |
+| The flight | 2.7 – 4.8 M | 85 – 129 | 5.8 ms / 6.6 ms |
+| The moon | 2.3 – 3.9 M | 41 – 112 | 5.7 ms / 7.5 ms |
+| The page again | 0.2 – 4.1 M | 34 – 129 | 3.8 ms / 4.9 ms |
+| Permanent collection | 3.1 – 3.7 M | 94 – 120 | 4.3 ms / 5.2 ms |
 
-- **Processor**: at 60 images a second there are 16.7 ms for each; this slow machine needs 3.9 on average for everything written in JavaScript, drawing commands included. Story, physics and camera alone take 0.7 ms, and went over 8 ms in 5 images out of 16,192. The worst of these (69 ms) rebuilds the page from your own cracks, behind a white screen.
+- **Processor**: at 60 images a second there are 16.7 ms for each; this slow machine needs 4.7 on average for everything written in JavaScript, drawing commands included. Story, physics and camera alone take 1.0 ms, and went over 8 ms in 10 images out of 16,368. The worst of these (68 ms) rebuilds the page from your own cracks, behind a white screen.
 - **Memory**: 244 MB of graphics memory in *Performance*, 475 in *Balanced*, 660 in *High*, 997 in *Ultra*, on a screen of 2880 × 1800, added up from every texture, buffer and target, the canvas included.
 - **Nothing late, nothing lost**: the 54 shader programs are compiled before the first image and none after it, in the whole story. After four rounds through the tiers, 44 resizes and four minutes in the collection there are exactly as many textures and buffers as before.
+- **Three browser engines**: every act was opened in Chromium, in Firefox 162 and in WebKit 2.52, the engine of Safari, without an error, and the pictures compared.
 - **Two graphics drivers**: it runs on SwiftShader and on Mesa. On the stricter one, Mesa, the intermediate images (light, reflections, waves, dust) of 200 moments in four acts were read back: not one undefined value.
 - **Sound**: −16.6 LUFS over the visit, true peak −2.4 dBFS, so nothing clips.
 
@@ -134,7 +135,7 @@ What could be measured there, over a whole visit at *High*, per image:
 - Not yet seen on a real graphics card (see above). If it is slow on yours, choose *Balanced* in the menu.
 - The shaders are compiled before the first image so that nothing stutters later; on Windows this can take some seconds under "Please wait."
 - Phones are supported in the layout and the controls, not tuned for: expect the lower tiers.
-- Shards do not collide with each other, only with the lacquer and with the whale.
+- Shards do not collide with each other, only with the lacquer and with the whale. What it touches is felt to about a metre on its porcelain, to three in the crowns of its trees.
 - Reflections on the lacquer are true; porcelain and gold mirror the lights, the drop and the night, not each other.
 - If the browser takes the graphics card away (driver reset, laptop waking up), the page reloads and the story starts again.
 
@@ -144,7 +145,7 @@ What could be measured there, over a whole visit at *High*, per image:
 npm test
 ```
 
-runs 46 tests in about two minutes (Node 22.15 or later): the whole story played without a picture by a curious visitor and by one who touches nothing, the camera at several image rates, the fracture, the quality control, and the whale: that it never slides, turns on the spot or jumps, and that nothing goes through it. One test opens the real page in Chromium and touches it; it needs the line below, and is skipped without it.
+runs 50 tests in about two minutes (Node 22.15 or later): the whole story played without a picture by a curious visitor and by one who touches nothing, the camera at several image rates, the fracture, the quality control, and the whale: that it never slides, turns on the spot or jumps, that what it meets gives way when it is touched and not before, and that nothing goes through it, or through you. One test opens the real page in Chromium and touches it; it needs the line below, and is skipped without it.
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium

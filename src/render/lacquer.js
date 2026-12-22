@@ -45,7 +45,7 @@ void main(){
   vec2 q = vP.xz; float T = uTime*uSwell.y; vec2 s = w.yz; float fade = 1./(1. + t*.004);
   s += uSwell.x*fade*vec2(cos(q.x*.9 + q.y*.35 + T*.7) + .6*cos(q.x*.31 - q.y*.52 - T*.45), sin(q.y*.8 - q.x*.3 + T*.6) + .6*sin(q.y*.37 + q.x*.41 + T*.38));
   /* each train fades before it is finer than the pixels; what is lost that way (the variance of the slope) comes back in the light of the moon */
-  float far = smoothstep(14., 70., t), lost = 0.;
+  float far = smoothstep(3., 25., t), lost = 0.;
   if(far > 0.){ float wa = 5.*vnoise(q*.017 + uTime*.03); vec2 dx = dFdx(q), dy = dFdy(q); for(int i = 0; i < 7; i++){ vec4 k = WIND[i]; float seen = smoothstep(2.6, .8, abs(dot(k.xy, dx)) + abs(dot(k.xy, dy))); s += far*seen*k.w*normalize(k.xy)*cos(dot(k.xy, q) - k.z*uTime + wa*float(i % 3 + 1)*.6); lost += .5*far*k.w*k.w*(1. - seen*seen); } }
   vec3 n = normalize(vec3(-s.x, 1., -s.y)); float nv = clamp(dot(n, v), .015, 1.);
   /* close up the picture in the mirror only shifts; far away it is looked up where the ray really goes, which draws it out towards the viewer */

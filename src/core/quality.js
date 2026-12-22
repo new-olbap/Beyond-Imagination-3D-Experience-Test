@@ -29,9 +29,10 @@ export class Governor {
       this.calm = 0; if ((this.late += Math.min(.25, slow / this.budget - 1)) < .5) return false; this.late = 0; // two windows when it is obvious, five when it could be chance
       if (this.mean > this.falls.at(-1)?.mean * 1.1) this.falls = []; // this place costs more than the last one: nothing to compare
       if (this.falls.length > 1 && slow < 45 && Math.abs(this.mean / this.falls.at(-2).mean - 1) < .06) { this.budget = this.mean * 1.02; [{ i: this.i, scale: this.scale }] = this.falls; this.falls = []; return true; } // a 30 Hz screen, a laptop saving its battery, a system busy with something else
+      if (!this.i && this.scale <= .52) return false; // no step left: it would be compared with itself, and given back what it cannot carry
       this.falls.push({ mean: this.mean, i: this.i, scale: this.scale }); if (this.climbed) { this.patience = Math.min(this.patience * 2, 600); this.climbed = false; }
       const hard = slow > this.budget * 1.9;
-      if (this.scale > .72 && !hard) this.scale = Math.max(.7, this.scale - .15); else if (this.i > 0) { this.i--; this.scale = hard ? .85 : 1; } else if (this.scale > .52) this.scale = Math.max(.5, this.scale - .15); else return false;
+      if (this.scale > .72 && !hard) this.scale = Math.max(.7, this.scale - .15); else if (this.i > 0) { this.i--; this.scale = hard ? .85 : 1; } else this.scale = Math.max(.5, this.scale - .15);
       return true;
     }
     this.late = this.n = 0; if (slow > this.budget * 1.08) { this.calm = 0; return false; }

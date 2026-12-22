@@ -25,7 +25,7 @@ export class MoonAct {
     else if (!this.given) { // the leap: thrown out of the sea, it slows down as it rises, spreads its wings, and settles on the moon like a bird
       const left = Math.max(0, this.home - a.s), k = smooth(130, 25, left), { phase, amp, flap, sweep } = m.pose.params, g = a.goal; a.pace = Math.min(46 + .17 * (a.s - BELOW), Math.sqrt(9 * left), left / 1.1); a.swim(w.ways.leap, a.pace, dt, 44 * (1 - Math.exp(-left / 45))); a.p.addScaledVector(this.fit, smooth(90, 10, left));
       g.amp = mix(g.amp, amp, k); g.flap = mix(-.12, flap, smooth(70, 10, left)); g.sweep = mix(.2 * smooth(330, 420, left), sweep, k); g.steer *= 1 - k; a.load *= 1 - k; // it ends in the very pose that was cut into the shell, and in the middle of the same stroke
-      if (left < 60) { this.last ??= a.phase + 1 + (((phase - a.phase - 1) % TURN) + TURN) % TURN; a.tempo = (this.last - a.phase) * a.pace / Math.max(left, .01); }
+      if (left < 150) { this.last ??= a.phase + 1 + (((phase - a.phase - 1) % TURN) + TURN) % TURN; a.tempo = (this.last - a.phase) * a.pace / Math.max(left, .01); }
     }
   }
 

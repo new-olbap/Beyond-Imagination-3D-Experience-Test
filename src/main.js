@@ -6,8 +6,8 @@ import { WEIGHT } from './core/assets.js';
 import { G } from './render/shared.js';
 
 const canvas = document.getElementById('stage'), ui = new UI(document.getElementById('ui')), query = new URLSearchParams(location.search), lab = query.has('lab');
-let world, director, governor = null, raf = 0, last = 0;
-const fit = () => { const { width, height } = canvas.getBoundingClientRect(); world.resize(width, height); }; // innerWidth is rounded: at 125 % the picture would be a pixel off
+let world, director, governor = null, raf = 0, last = 0; const drawing = []; // pictures the graphics card has not finished
+const fit = () => { const { width, height } = canvas.getBoundingClientRect(); world.resize(width, height); /* and empties the canvas: the next picture may not be skipped */ drawing.length = Math.min(drawing.length, 3); }; // innerWidth is rounded: at 125 % the picture would be a pixel off
 
 function apply(name, scale = 1) {
   const t = world.tier = TIERS[name], e = world.engine, resea = t.sea !== world.seaQuality; world.scale = scale; e.samples = t.samples; e.mirrorScale = t.mirror; e.setShadow(t.shadow); G.uDetail.value = t.detail; world.post.quality = { ...t.post };
@@ -16,8 +16,11 @@ function apply(name, scale = 1) {
 function quality(id) { governor = id === 'auto' ? new Governor(governor?.tier ?? 'high') : null; apply(governor?.tier ?? id); }
 
 function frame(t) {
-  raf = requestAnimationFrame(frame); const ms = Math.max(0, t - last); last = t; /* the first image can be dated from before the shaders were ready, and springs explode when time runs backwards */ if (governor?.frame(ms, world.full)) apply(governor.tier, governor.scale);
+  raf = requestAnimationFrame(frame); const gl = world.renderer.getContext(); while (drawing.length && gl.getSyncParameter(drawing[0], gl.SYNC_STATUS) !== gl.UNSIGNALED) gl.deleteSync(drawing.shift());
+  if (drawing.length > 3) return; // without a real graphics card nothing holds the browser back: pictures pile up by the hundred, and the visitor's hand waits behind them all
+  const ms = Math.max(0, t - last); last = t; /* the first image can be dated from before the shaders were ready, and springs explode when time runs backwards */ if (governor?.frame(ms, world.full)) apply(governor.tier, governor.scale);
   world.frame(Math.min(ms / 1000, 1 / 15)); // a hiccup slows the world down for an instant, it never teleports it
+  drawing.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); // a fence that is never sent is never passed
 }
 const stop = () => { cancelAnimationFrame(raf); raf = 0; }, go = () => { if (!raf && !lab) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
