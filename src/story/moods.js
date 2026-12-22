@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../render/shared.js';
 import { Follow } from '../core/motion.js';
+import { RADIUS } from '../actors/moon.js';
 
 /*
  * Light, act by act. Linear HDR. Everything is a plain number so that a mood can melt into the next one.
@@ -43,6 +44,7 @@ export class Light {
       const d = G.uBoxDir.value[b].set(x[i], x[i + 1], x[i + 2]).normalize(); right.crossVectors(UP, d); if (right.lengthSq() < 1e-4) right.set(1, 0, 0); right.normalize();
       G.uBoxU.value[b].copy(right).multiplyScalar(x[i + 3]); G.uBoxV.value[b].crossVectors(d, right).multiplyScalar(x[i + 4]); G.uBoxCol.value[b].set(x[i + 5], x[i + 6], x[i + 7]);
     }
+    const { uMoonAt, uGlade } = this.engine.lacquer.uniforms; if (this.moonAt) { uMoonAt.value.set(...this.moonAt, RADIUS); uGlade.value.copy(G.uMoonCol.value).multiplyScalar(Math.max(.5, 1.6 * this.halo)); } // a broken moon lights the water less than a whole one
     const s = this.engine.sky.uniforms, p = this.post.params; s.uStars.value = x[i++]; s.uClouds.value = x[i++]; p.exposure = x[i++]; p.autoExposure = x[i++]; p.saturation = x[i++]; p.vignette = x[i++]; p.grain = x[i++]; p.bloom = x[i];
   }
 }

@@ -4,11 +4,10 @@ import { AT, RADIUS } from '../../actors/moon.js';
 import { smooth } from '../../core/motion.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), STAY = 17; // seconds of quiet before the camera wanders on
-const ROUND = new THREE.CatmullRomCurve3([V(150, 46, -300), V(90, 58, -170), V(-40, 40, -120), V(-150, 52, -230), V(-130, 84, -400), V(20, 96, -455), V(140, 70, -410)], true, 'centripetal'), LENGTH = ROUND.getLength(); // the long way round, between the water and the moon
 
 /** Everything mended, in its place, for good. The whale gave its colours to the moon: it comes back white. */
 export function stage(w) {
-  const { whale: a, moon: m, vessels: v, swallow: s, flock: f } = w; w.awaken(); a.still = 0; Object.assign(a.goal, { arch: 0, flap: 0 }); w.rig.hand = w.rig.parallax = 1; a.set.mat.main.uniforms.uTiles.value.y = 1; a.set.mat.main.uniforms.uLume.value.x = .22; a.set.gravity = 3.2; a.gaze = w.drop.pos; a.set.seamMat.uniforms.uFlow.value.w = 0; a.follow(ROUND, .06, 10); m.set.mend(-20); m.lume.x = .95; w.light.sun = 0; w.sound.moon = 1;
+  const { whale: a, moon: m, vessels: v, swallow: s, flock: f } = w; w.awaken(); a.s = 75; a.pace = 17; w.rig.hand = w.rig.parallax = 1; w.rig.quick = .7; a.set.mat.main.uniforms.uTiles.value.y = 1; a.set.mat.main.uniforms.uLume.value.x = .22; a.set.gravity = 3.2; a.gaze = w.drop.pos; a.set.seamMat.uniforms.uFlow.value.w = 0; a.swim(w.ways.round, 17, 0); m.set.mend(-20); m.lume.x = .95; w.light.sun = 0; w.light.halo = .65; w.sound.moon = 1;
   for (const b of v.all) { b.set.mend(-20); } s.goal = null; s.set.mend(-20); s.stand(v.perch, 2.6); s.eyes = () => w.camera.position; f.follow = () => V(0, 30, -20).applyQuaternion(a.q).add(a.p); f.size = 46; w.orchard.petals.u.uFall.value = .8;
 }
 
@@ -36,7 +35,7 @@ export class GalleryAct {
   update(dt, now, real) {
     const { w } = this, { whale: a, swallow: b } = w; w.sound.mend = Math.min(...this.sets.map(s => s.mended)); this.quiet = w.input.down || w.input.idle < .4 ? 0 : (this.quiet ?? 0) + real; this.t += real;
     // the white whale swims its long round between the moon and the water, and the birds with it
-    this.u = ((this.u ?? .06) + dt * 17 / LENGTH) % 1; a.follow(ROUND, this.u, dt); a.goal.amp = .85; a.beat = .8; a.goal.sweep = .1; w.moon.glow(.95, dt);
+    a.swim(w.ways.round, 17, dt); a.goal.sweep = .1; a.goal.flap = 0; w.moon.glow(.95, dt);
     if (this.home && w.real > this.home && b.flying && w.vessels.all.at(-1).set.mended === 1) { const p = w.vessels.perch; b.goal = () => w.vessels.perch; b.speed = 9; if (b.p.distanceTo(p) < .14) { b.stand(p, 2.6); b.eyes = () => w.camera.position; this.home = 0; b.chirp(); } } else if (!b.flying && b.set.mended === 1) b.p.copy(w.vessels.perch);
     if (w.pull.x[0] > .25) { if (!this.calling) { this.calling = true; for (const s of this.sets) if (s.mended < 1) { s.arc = .8; s.call(i => s.R[i * 4] * 1.6, i => 2 + 1.4 * s.R[i * 4 + 1]); } } } else if (this.calling) { this.calling = false; for (const s of this.sets) s.drop(); } // hold: whatever lies broken, anywhere, starts for home
     if (this.t > STAY && this.quiet > 6) this.go(this.place + 1);

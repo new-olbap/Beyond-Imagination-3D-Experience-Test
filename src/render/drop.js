@@ -139,7 +139,7 @@ const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(),
 /** The visitor: a drop of molten gold on a spring, the thread it leaves behind, and the lamp of the scene. */
 export class Drop {
   constructor() {
-    this.target = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.scale = .012; this.carry = new THREE.Vector3(); this.hold = 0; this.light = 1; this.attractors = [];
+    this.target = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.scale = .012; this.carry = new THREE.Vector3(); this.hold = 0; this.light = 1; this.attractors = []; this.clear = null; // clear(p), as for the camera
     this.from = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 1, 0); this.was = new THREE.Vector3(); this.moved = new THREE.Vector3(); this.h = 0; this.air = new THREE.Vector3(); this.rel = new THREE.Vector3(); this.run = new THREE.Vector3(); // how far the air has gone; place and speed of the drop in it
     this.Q = new Float64Array(6); this.dQ = new Float64Array(6); this.O = new THREE.Vector3(); this.dO = new THREE.Vector3(); // surface tension: quadrupole (xx yy zz xy xz yz) and octupole
     this.tips = Array.from({ length: TIPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3() }));
@@ -206,7 +206,7 @@ export class Drop {
       dO.addScaledVector(c, soft * .12 / R * e).addScaledVector(O, -w3 * w3 * e).multiplyScalar(1 - .3 * w3 * e); O.addScaledVector(dO, e).clampLength(0, .13); dO.y -= w3 * w3 * (.030 + .010 * breath) * (1 - s / .3) * e; // hangs like a pear
       this.dTail += (TAIL * TAIL * slow * slow * (4.3 * (1 - Math.exp(-sp / 15)) - this.tail) - 1.1 * TAIL * slow * this.dTail) * e; this.tail = Math.max(0, Math.min(this.tail + this.dTail * e, this.tail + sp * e)); // it cannot grow faster than the head runs away
     }
-    from.copy(t);
+    from.copy(t); this.clear?.(p); rel.copy(p).sub(air); // out of what it must not go through
     if (air.lengthSq() > 2.5e5) { for (const [x, step] of [[this.ring, 8], [this.path, 3]]) for (let i = 0; i < x.length; i += step) { x[i] += air.x; x[i + 1] += air.y; x[i + 2] += air.z; } this.was.add(air); rel.copy(p); air.set(0, 0, 0); this.tex.needsUpdate = true; } // half a kilometre: single precision would start to show
     while (this.first < this.last && now - this.ring[(Math.min(this.first + PER, this.last) - 1 & RING - 1) * 8 + 3] > LIFE || this.last - this.first > RING - 2 * PER) this.first = Math.min(this.first + PER, this.last);
     // the body: a sphere that hangs and breathes at rest, a teardrop along its own path when it moves

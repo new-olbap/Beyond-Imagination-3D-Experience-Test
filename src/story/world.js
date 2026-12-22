@@ -17,6 +17,7 @@ import { Whale } from '../actors/whale.js';
 import { Orchard } from '../actors/orchard.js';
 import { Swallow } from '../actors/swallow.js';
 import { Flock } from '../actors/flock.js';
+import { ways } from './journey.js';
 
 const STORE = 'please-do-not-touch.page', BINS = ['swallow', 'tree0', 'tree1', 'tree2', 'blossom', 'petal', 'whale', 'moon', 'meiping', 'moonjar', 'bottle', 'bowl'];
 const COBALT = '00-karakusa 01-seigaiha 02-peony 03-lotus 04-clouds 05-landscape 06-koi 07-cranes 08-iceplum 09-keyfret 10-asanoha 11-shippo 12-breakers 13-bark 14-delft 15-scales'.split(' ');
@@ -36,13 +37,13 @@ export class World {
   async load(step) {
     const [tex, ...bins] = await Promise.all([loadCobalt(this.renderer, COBALT.map(n => `./assets/cobalt/${n}.webp`), this.tier.cobalt, step), ...BINS.map(async n => [n, await loadBin(`./assets/${n}.bin`, step)])]);
     G.uCobalt.value = tex; this.assets = Object.fromEntries(bins); // the whole night exists from the start: its broken moon is there to be seen as soon as the page falls
-    this.moon = this.add(new Moon(this)); this.vessels = this.add(new Vessels(this)); this.whale = this.add(new Whale(this)); this.orchard = this.add(new Orchard(this, this.whale)); this.swallow = this.add(new Swallow(this)); this.flock = this.add(new Flock(this)); this.light.moonAt = AT; this.night(false);
+    this.moon = this.add(new Moon(this)); this.vessels = this.add(new Vessels(this)); this.whale = this.add(new Whale(this)); this.orchard = this.add(new Orchard(this, this.whale)); this.swallow = this.add(new Swallow(this)); this.flock = this.add(new Flock(this)); this.light.moonAt = AT; this.ways = ways(this); this.rig.clear = p => this.whale.solid && this.whale.hull.clear(p, 2.5); this.drop.clear = p => this.whale.solid && this.whale.hull.clear(p, this.drop.scale * 2); this.night(false);
   }
   /** Show or hide everything that waits behind the page. */
   night(on) { for (const a of [this.moon, this.vessels, this.whale, this.orchard, this.swallow, this.flock]) a.object.visible = on; this.sound.night = +on; }
   /** The state the third act leaves behind: for whoever starts later. */
   awaken() {
-    const { whale: a, orchard: o, swallow: s, flock: f } = this; a.set.mend(-20); a.awake = a.lids = 1; a.p.y = 9; a.goal.breathe = .5; for (const t of o.trees) { t.set.mend(-20); t.bloom(-100); } o.petals.u.uFall.value = .55;
+    const { whale: a, orchard: o, swallow: s, flock: f } = this; a.set.mend(-20); a.awake = a.lids = 1; a.solid = true; a.p.y = 9; a.goal.breathe = .5; for (const t of o.trees) { t.set.mend(-20); t.bloom(-100); } o.petals.u.uFall.value = .55;
     s.set.mend(-20); f.arrive(a.p.x, 50, a.p.z, 40, () => P.copy(a.p).setY(a.p.y + 46)); s.p.copy(a.p).setY(40); s.air.set(1); s.flying = true; s.goal = () => f.follow(); s.speed = 45;
   }
 
@@ -95,10 +96,14 @@ export class World {
   /** What stands in the distance answers too: a vessel breaks, the moon rings. */
   poke() { if (this.vessels.strike()) return true; const { moon: m } = this, h = this.pick(m.set); if (!h) return false; this.hear('ring', m.set.at(h.i), { size: .9 }); m.knock(h.i); return true; }
 
+  /** How large the gold is at `s` metres from the eye: close to the lens it shrinks, or it would hide what it mends. */
+  #gold(s) { return Math.min(Math.exp(this.size.x[0]), s * .13 * Math.tan(this.camera.fov * Math.PI / 360)); }
+
   /** The visitor's hand in the world: at focus distance, or skimming whatever is in front. */
   aim(out = F) {
     const { input: i, rig } = this; rig.ray(clamp(i.x, -1.05, 1.05), clamp(i.y + i.lift, -1.05, 1.05), O, D); if (this.reach) return this.reach(O, D, out);
     let t = rig.focus * .9; if (D.y < -1e-3) t = Math.min(t, (O.y - this.drop.scale * 1.7) / -D.y);
+    if (this.whale.solid) { let s = 0; for (let i = 0, d = 1; i < 40 && d > .05 && s < t; i++) { P.copy(D).multiplyScalar(s).add(O); d = this.whale.hull.skin(P.x, P.y, P.z).d - this.#gold(s) * 5; s += Math.max(d, 0) * .75; } t = Math.min(t, s); } // it stops before the skin of the whale
     return out.copy(D).multiplyScalar(t).add(O);
   }
 
@@ -107,8 +112,8 @@ export class World {
     input.update(dt); this.slow.to([this.slowGoal], this.slowLag, dt); const speed = clamp(this.slow.x[0], 0, 2), d = dt * speed, now = this.now += d; G.uTime.value = now;
     const pull = this.pull.to([(input.hold && this.canHold) || this.auto ? 1 : 0], input.hold ? .35 : .55, dt).x[0];
     this.direct?.(d, dt); for (const a of this.actors) a.update(d, now, pull, dt); // first everybody moves, then the camera looks: the other way round, what it follows is one image ahead, near or far as the image was short or long
-    rig.update(dt, now, input.seen ? input.x : 0, input.seen ? input.y : 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-    this.size.to([Math.log(this.sizeGoal)], this.sizeLag ?? 1.5, dt); drop.scale = Math.exp(this.size.x[0]); drop.target.copy(this.aim()); drop.hold = pull; drop.carry.copy(rig.goal.carry?.() ?? ZERO).multiplyScalar(d / Math.max(dt, 1e-6)); drop.update(Math.max(d, dt * .35), this.real + 200, camera); // the gold is alive even when time is not
+    const cut = !rig.aim; rig.update(dt, now, input.seen ? input.x : 0, input.seen ? input.y : 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    this.size.to([Math.log(this.sizeGoal)], this.sizeLag ?? 1.5, dt); drop.target.copy(this.aim()); if (cut) drop.reset(...drop.target); /* it does not have to fly there */ drop.scale = this.#gold(camera.position.distanceTo(P.copy(drop.vel).multiplyScalar(dt).add(drop.pos))); drop.hold = pull; drop.carry.copy(rig.goal.carry?.() ?? ZERO).multiplyScalar(d / Math.max(dt, 1e-6)); drop.update(Math.max(d, dt * .35), this.real + 200, camera); // the gold is alive even when time is not
     this.wake(d); light.update(dt, camera.position); this.owed = (this.owed ?? 0) + d; this.fade.to([this.fadeGoal], this.fadeLag ?? 2, dt);
     const e = camera.matrixWorld.elements; audio.setListener(camera.position.toArray(), [-e[8], -e[9], -e[10]], [e[4], e[5], e[6]]); audio.update(dt, { ...this.sound, timeScale: speed, ...this.#heard(dt, pull) });
     if (this.blind) return; // the lab skips pictures nobody will see

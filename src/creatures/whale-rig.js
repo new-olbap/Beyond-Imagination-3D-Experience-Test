@@ -29,7 +29,8 @@ const FOLD = [[.42, -.14, -.90], [.03, -.05, -1], [-.13, .01, -.99], [-.20, .05,
 /**
  * Parameters, all optional: phase (radians of the swim cycle), amp 0..1.5 (stroke), turn -1..1 (+ bends towards its left, +X), arch -1..1 (+ back hollow, as in
  * a breach), flap -1..1 (flippers down .. up), flapRate -1..1 (speed of that beat, cos when flap is sin: the tips trail and the wings feather), sweep 0..1
- * (flippers fold back along the body), breathe 0..1 (the head lifts, the throat stretches).
+ * (flippers fold back along the body), breathe 0..1 (the head lifts, the throat stretches). bend: Float64Array of yaw, pitch and roll (radians) for each of the
+ * twelve spine bones, on top of the rest: the way the body follows. steer -1..1: the flippers tilt into a turn towards its left.
  */
 export function createWhaleRig({ bones }) {
   const count = bones.length, index = name => bones.findIndex(b => b.name === name);
@@ -56,12 +57,12 @@ export function createWhaleRig({ bones }) {
   }
 
   function pose(p, T, Q) {
-    const { phase = 0, amp = 0, turn = 0, arch = 0, flap = 0, flapRate = 0, sweep = 0, breathe = 0 } = p, s = amp * sin(phase), c = amp * cos(phase);
+    const { phase = 0, amp = 0, turn = 0, arch = 0, flap = 0, flapRate = 0, sweep = 0, breathe = 0, bend = null, steer = 0 } = p, s = amp * sin(phase), c = amp * cos(phase), hollow = arch + (bend ? min(1, max(-1, (bend[1] - bend[N * 3 - 2]) / (bow[0] - bow[N - 1]))) : 0); // a back bent by its way is as hollow as one that arches
     // spine: joints ride the wave, bones keep their length
     J[HUB].set(S[HUB]); J[HUB][1] += s * waveS[HUB] + c * waveC[HUB];
     for (let i = 0; i < N; i++) {
-      const a = pitch[i] = atan((s * (waveS[i] - waveS[i + 1]) + c * (waveC[i] - waveC[i + 1])) / long[i]) + arch * bow[i] + breathe * nod[i];
-      spin(q, 0, 1, 0, turn * yaw[i]); mul(q, q, spin(h, 1, 0, 0, -a)); for (let k = 0; k < 4; k++) Q[4 * i + k] = q[k];
+      const a = pitch[i] = atan((s * (waveS[i] - waveS[i + 1]) + c * (waveC[i] - waveC[i + 1])) / long[i]) + arch * bow[i] + breathe * nod[i] + (bend ? bend[i * 3 + 1] : 0);
+      spin(q, 0, 1, 0, turn * yaw[i] + (bend ? bend[i * 3] : 0)); mul(q, q, spin(h, 1, 0, 0, -a)); if (bend) mul(q, q, spin(h, 0, 0, 1, bend[i * 3 + 2])); for (let k = 0; k < 4; k++) Q[4 * i + k] = q[k];
     }
     for (let i = HUB; i < N; i++) { for (let k = 0; k < 4; k++) q[k] = Q[4 * i + k]; rotate(v, q, step[i]); for (let k = 0; k < 3; k++) J[i + 1][k] = J[i][k] + v[k]; }
     for (let i = HUB - 1; i >= 0; i--) { for (let k = 0; k < 4; k++) q[k] = Q[4 * i + k]; rotate(v, q, step[i]); for (let k = 0; k < 3; k++) J[i][k] = J[i + 1][k] - v[k]; }
@@ -71,7 +72,7 @@ export function createWhaleRig({ bones }) {
     const open = 1 - .85 * ramp(0, 1, sweep), roll = ramp(.1, 1, sweep);
     for (let side = 1; side > -2; side -= 2) {
       for (let k = 0; k < 4; k++) {
-        const w = wing[k], a = open * DEG * (FLAP[k] * (flap * cos(LATE[k]) - flapRate * sin(LATE[k])) + SCULL[k] * amp * sin(phase + .9 - LATE[k]) - 5 * side * turn), f = -open * DEG * FEATHER[k] * (flapRate * cos(LATE[k]) + flap * sin(LATE[k]));
+        const w = wing[k], a = open * DEG * (FLAP[k] * (flap * cos(LATE[k]) - flapRate * sin(LATE[k])) + SCULL[k] * amp * sin(phase + .9 - LATE[k]) - 5 * side * turn - 8 * side * steer), f = open * DEG * 9 * side * steer - open * DEG * FEATHER[k] * (flapRate * cos(LATE[k]) + flap * sin(LATE[k]));
         spin(L[k], 0, 0, 1, a); mul(L[k], L[k], spin(h, w.axis[0], w.axis[1], w.axis[2], w.angle * sweep)); mul(L[k], L[k], spin(h, w.d[0], w.d[1], w.d[2], w.twist * roll + f));
       }
       hang(T, Q, root, flip[side > 0 ? 0 : 1], W, flipStep, side);
@@ -80,9 +81,9 @@ export function createWhaleRig({ bones }) {
     // flukes: they turn into the stroke later than the stock, and their tips later still
     for (let k = 0; k < 2; k++) {
       const beat = s * sin(FLUKE.late[k]) + c * cos(FLUKE.late[k]), a = atan((s * (waveS[N - 1] - waveS[N]) + c * (waveC[N - 1] - waveC[N])) / long[N - 1]);
-      spin(L[k], 1, 0, 0, a - DEG * (FLUKE.pitch[k] * beat + arch * -9 * (k + 1))); mul(L[k], L[k], spin(h, 0, 0, 1, -DEG * FLUKE.cup[k] * beat));
+      spin(L[k], 1, 0, 0, a - DEG * (FLUKE.pitch[k] * beat + hollow * -9 * (k + 1))); mul(L[k], L[k], spin(h, 0, 0, 1, -DEG * FLUKE.cup[k] * beat));
     }
     hang(T, Q, N - 1, fluke[0], K, flukeStep, 1); hang(T, Q, N - 1, fluke[1], K, flukeStep, -1);
   }
-  return { count, pose };
+  return { count, pose, joints: S, hub: HUB };
 }

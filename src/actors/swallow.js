@@ -58,6 +58,7 @@ export class Swallow {
       // steer like a bird: turn by banking, never sideways
       const g = at(this.goal, now), top = at(this.speed, now); A.copy(g).sub(p); const D = A.length(); A.multiplyScalar(Math.min(top, D * 2.4) / Math.max(D, 1e-4)).sub(v).multiplyScalar(3.2); const lim = 9 + top * 1.6; if (A.length() > lim) A.setLength(lim);
       v.addScaledVector(A, dt); p.addScaledVector(v, dt); if (p.y < .035) { p.y = .035; v.y = Math.abs(v.y) * .3; }
+      const { whale } = this.w; if (whale?.solid) whale.hull.glance(p, v, 2);
     }
     const fast = this.flying ? smooth(.2, 2.5, speed) : 0; air.to([this.flying ? 1 : 0], this.flying ? .32 : .5, dt); const k = clamp(air.x[0]);
     if (this.flying) { // heading along the velocity, body rolled into the turn

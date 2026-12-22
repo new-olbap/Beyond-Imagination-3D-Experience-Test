@@ -1,6 +1,6 @@
 // Plays the story in headless Chromium with a simulated visitor, photographs it and reports what it cost.
 //   node tools/play.mjs <outdir> [--act 0] [--until 7] [--every 2.5] [--from 0] [--max 90] [--size 960x540] [--dpr 1] [--quality performance] [--draw 2] [--sea] [--lang fr] [--page index.html] [--idle]
-// Time is simulated (1/60 s steps) and only the last --draw images before a photograph are drawn, so the result does not depend on the speed of the machine. Two is the least (motion blur is measured against the image before); twelve show the anti-aliasing at rest, as a visitor sees it. --sea lets the waves run during the images nobody sees; without it they are higher than they should be.
+// Time is simulated (1/60 s steps) and only the last --draw images before a photograph are drawn, so the result does not depend on the speed of the machine. Two is the least (motion blur is measured against the image before); twelve show the anti-aliasing at rest, as a visitor sees it. --sea lets the waves and the spray run during the images nobody sees; without it waves are higher than they should be and drops hang in the air.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { serve } from '../serve.mjs';
@@ -18,7 +18,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/${opt('page', 'index.html')}?lab&act=${act}&quality=${opt('quality', 'performance')}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 170000 });
   await page.evaluate(`window.__visit = (${visitor})(W, director, ${lazy}); W.post.params.adaptSpeed = 1e3`); // a photograph comes alone: its exposure cannot wait for the next frame
   await page.evaluate(`{
-    window.__run = seconds => { let ms = 0, worst = 0, n = Math.round(seconds * 60); for (let k = 0; k < n; k++) { __visit(1 / 60); W.blind = k < n - ${+opt('draw', 2)}; const t0 = performance.now(); W.frame(1 / 60); if (W.blind) { const d = performance.now() - t0; ms += d; worst = Math.max(worst, d); if (${rest.includes('--sea')}) { W.sea.step(W.owed); W.owed = 0; } } } W.renderer.getContext().finish();
+    window.__run = seconds => { let ms = 0, worst = 0, n = Math.round(seconds * 60); for (let k = 0; k < n; k++) { __visit(1 / 60); W.blind = k < n - ${+opt('draw', 2)}; const t0 = performance.now(); W.frame(1 / 60); if (W.blind) { const d = performance.now() - t0; ms += d; worst = Math.max(worst, d); if (${rest.includes('--sea')}) { if (k > n - 540) { W.sea.step(W.owed); W.dust.step(W.owed, W.now); } W.owed = 0; } } } W.renderer.getContext().finish();
       const r = W.renderer.info; return { act: director.n, name: director.act.constructor.name, cpu: +(ms / Math.max(1, n - 1)).toFixed(2), worst: +worst.toFixed(1), calls: r.render.calls, tris: r.render.triangles, geo: r.memory.geometries, tex: r.memory.textures, eye: W.camera.position.toArray().map(x => +x.toFixed(1)), focus: +W.rig.focus.toFixed(2), done: director.script.done }; };
   }`);
   let shot = 0, t = 0, last = -1, start = 0; if (from) { await page.evaluate(`__run(${from})`); t = from; } for (; t < max; t += every) {

@@ -30,17 +30,18 @@ void main(){
     if(k < uRing.y){ int b = 0; for(int i = 1; i < uRing.z; i++) if(k >= int(uBurst[i*3].w)) b = i;
       vec4 A = uBurst[b*3], B = uBurst[b*3 + 1], C = uBurst[b*3 + 2]; P = vec4(A.xyz + ball()*B.w, 0.); V = vec4(B.xyz + ball()*C.x, rnd()*6.28); K = vec4(C.y*mix(.55, 1.7, sq(rnd())), C.w*mix(.6, 1., rnd()), C.z*mix(.6, 1.3, rnd()), rnd()); }
   }
-  float r = K.w; vec3 n = vec3(fract(r*7.13), fract(r*31.7), fract(r*113.)), d = P.xyz - uAttract.xyz; float D = length(d) + 1e-6, call = uAttract.w*smoothstep(1.8, .7, D/S);
+  float r = K.w; vec3 n = vec3(fract(r*7.13), fract(r*31.7), fract(r*113.)), d = P.xyz - uAttract.xyz; float D = length(d) + 1e-6, call = K.y < 0. ? 0. : uAttract.w*smoothstep(1.8, .7, D/S);
   if(V.w < 0. && call > .15 + .7*n.x) V.w = -V.w; /* what lies on the lacquer takes off again when the gold calls */
   if(P.w < K.z && V.w >= 0.){
     float drag = 1./(6.*sqrt(K.x)), fall = 2.5*sqrt(K.x)*(id < uAir ? .35 : 1.); vec3 q = P.xyz*2.2/S + vec3(0., -uTime*.04, uTime*.025);
     /* a falling leaf swings in moving air */
     vec3 air = uWind + (curl(q) + .55*curl(q*2.7 + 5.))*.10*pow(S, .85), want = air + fall*vec3(.8*cos(V.w*.7), -1. + .5*sin(V.w*1.4), .8*sin(V.w*.7 + r*9.));
+    if(K.y < 0.){ drag = K.w < .35 ? .22 : 1.1; want = uWind + vec3(0., -9.8/drag, 0.); } /* below zero degrees of gold: water. One part in three falls as drops, the rest hangs as mist */
     if(call > 0.){ /* the gold calls: spiral in, settle on tilted orbits around it, like the rings of a planet */
       vec3 A = normalize(vec3(.30 + .5*(n.y - .5), 1., .22 + .5*(n.z - .5))); float R = uGold.w, o = R*(1.9 + 8.*n.x*n.x), in_ = clamp((o - D)*1.6, -S*.6, S*.3), h = dot(A, d);
       want = mix(want, d/D*in_ + cross(A, d)/D*(5.5*pow(R/.012, -.12)*sqrt(R*o) + .6*abs(in_)) - A*h*1.6 + air*.3, call); drag += 6.*call; }
     V.xyz = mix(want, V.xyz, exp(-uDt*drag)); float y = P.y; P.xyz += V.xyz*uDt; V.w += uDt*(1.6 + 6.*n.y);
-    if(y >= 0. && P.y < 0.){ P.y = 0.; V = vec4(0., 0., 0., -1. - n.z); if(id < uAir) P.w = max(P.w, K.z*.7); } /* gold powder sprinkled on wet lacquer stays there */
+    if(P.y < 0. && K.y < 0.) P.w = K.z; else if(y >= 0. && P.y < 0.){ P.y = 0.; V = vec4(0., 0., 0., -1. - n.z); if(id < uAir) P.w = max(P.w, K.z*.7); } /* gold powder sprinkled on wet lacquer stays there */
   }
   P.w += uDt; oP = P; oV = V; oK = K;
 }`;
@@ -61,19 +62,20 @@ void main(){
   int id = n < uCount.x ? n : n - uCount.x + uCount.z; ivec2 t = ivec2(id % ${side}, id/${side}); vId = uint(id); vec4 P = texelFetch(uP, t, 0), K = texelFetch(uK, t, 0); if(P.w >= K.z) return;
   float x = P.w/K.z, size = K.x*smoothstep(0., .06, x)*smoothstep(1., .6, x), light = 1.;
   if(id < uCount.z) size *= min(float(uCount.x - id)/(.15*float(uCount.z)), 1.)*smoothstep(1., .8, distance(P.xyz, uVolume.xyz)/uVolume.w);
+  bool water = K.y < 0., mist = water && K.w > .35; if(mist) size *= 2. + 4.*x;
   vec3 p = P.xyz, eye = uEye; if(sea){ if(p.y < size || eye.y <= 0.) return; p.y = -p.y; eye.y = -eye.y; }
   vec3 q = (viewMatrix*vec4(p, 1.)).xyz; float z = -q.z; if(size <= 0. || z < uLens.x*.04) return; vec4 clip = projectionMatrix*vec4(q, 1.); float zoom = projectionMatrix[1][1]*uRes.y*.5/z;
   vec4 V = texelFetch(uV, t, 0); float y = 6.2831853*h1(vId*3u + 1u) + V.w*.37, l = 2.*h1(vId*3u + 2u) - 1.; vec3 A = vec3(sqrt(1. - l*l)*vec2(cos(y), sin(y)), l).xzy, E = normalize(cross(A, abs(A.y) < .8 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), N = cos(V.w)*E + sin(V.w)*cross(A, E);
   if(V.w < 0.){ N = normalize(vec3(A.x*.12, 1., A.z*.12)); A = normalize(cross(N, vec3(A.z, .01, A.x))); }
   vec3 B = cross(N, A); mat3 W = mat3(viewMatrix); if(sea) W = W*mat3(1., 0., 0., 0., -1., 0., 0., 0., 1.); float s = size*.5*zoom; vec2 du = (W*A).xy*s, dv = (W*B).xy*s*.78; float det = du.x*dv.y - du.y*dv.x, big = max(length(du), length(dv)), area = abs(det)*.83; /* area/pi of the leaf */
   /* thin lens; the disc keeps the energy of the leaf */
-  float blur = min(uLens.y*abs(z - uLens.x)/z, uLens.z), R = sqrt(blur*blur + area + .3), disc = max(smoothstep(.3, 1.1, blur/big), smoothstep(2.4, 1.5, big)), rad = mix(big*1.15 + blur, R, disc)*1.06 + 1.3;
+  float blur = min(uLens.y*abs(z - uLens.x)/z, uLens.z), R = sqrt(blur*blur + area + .3), disc = water ? 1. : max(smoothstep(.3, 1.1, blur/big), smoothstep(2.4, 1.5, big)), rad = mix(big*1.15 + blur, R, disc)*1.06 + 1.3;
   float keep = min(uLens.w/(4.*rad*rad), 1.); light *= clamp((1.25*keep - K.w)/(.25*keep), 0., 1.)/sqrt(keep); if(light <= 0.) return; /* too many big discs: draw fewer, brighter ones */
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1)*2. - 1.; vQ = c*rad; det = (det < 0. ? -1. : 1.)*max(abs(det), .03*big*big); vL = vec2(vQ.x*dv.y - vQ.y*dv.x, vQ.y*du.x - vQ.x*du.y)/det;
   /* at night a speck hardly hides what is behind it (gold powder, not dirt); in a white room it must, or it is lost */
-  float veil = mix(.25, 1., max(smoothstep(2., 8., big), smoothstep(.12, .4, uHorizon.g))); vec3 col = min(glint(normalize(N + (A*c.x + B*c.y)*.13*(1. - disc)), normalize(eye - P.xyz), P.xyz) + molten(K.y*exp(-P.w*2.2))*3., vec3(90.))*light; vC = vec4(undim(fogged(col, p)) - fogged(vec3(0.), p)*(1. - veil), veil); /* drawn after the samples are resolved */
+  float veil = mix(.25, 1., max(smoothstep(2., 8., big), smoothstep(.12, .4, uHorizon.g))); vec3 col = water ? (uMoonCol*.16 + uGlow*1.1 + uHorizon*2.2)*light : min(glint(normalize(N + (A*c.x + B*c.y)*.13*(1. - disc)), normalize(eye - P.xyz), P.xyz) + molten(K.y*exp(-P.w*2.2))*3., vec3(90.))*light; vC = vec4(undim(fogged(col, p)) - fogged(vec3(0.), p)*(1. - veil), veil)*(mist ? .32*(1. - x) : 1.); /* drawn after the samples are resolved */
   vZ = vec2(z, z*.012 + size*3.); if(sea){ vZ = vec2(z*uEye.y/(uEye.y + P.y), -1.); vC *= fresnel(vec3(.055), normalize(uEye - p).y).x; }
-  vShape = vec4(R, blur, disc, area/(R*R)); gl_Position = clip; gl_Position.xy += vQ/uRes*2.*clip.w; gl_Position.z = 0.;
+  vShape = vec4(R, blur, water ? 2. : disc, area/(R*R)); gl_Position = clip; gl_Position.xy += vQ/uRes*2.*clip.w; gl_Position.z = 0.;
 }`;
 
 const FRAG = /* glsl */`
@@ -85,6 +87,7 @@ void main(){
   if(vShape.z < 1.){ /* in focus: a torn leaf with five edges */
     float f = -9.; for(int k = 0; k < 5; k++){ float t = (float(k) + .7*h1(vId*5u + uint(k)))*1.2566; f = max(f, dot(vL, vec2(cos(t), sin(t))) - .62 - .38*h1(vId*11u + uint(k))); }
     float e = .6 + vShape.y; a = mix(smoothstep(e, -e, f/max(length(vec2(dFdx(f), dFdy(f))), 1e-4)), a, vShape.z); }
+  if(vShape.z > 1.){ a = smoothstep(R, 0., d + R); a *= a*vShape.w; } /* water has no edge */
   float z = uClip.x*uClip.y/(uClip.y - textureLod(uDepth, gl_FragCoord.xy/uRes, 0.).r*(uClip.y - uClip.x)); a *= vZ.y > 0. ? smoothstep(-vZ.y, 0., z - vZ.x) : smoothstep(.12, .05, abs(z/vZ.x - 1.)); /* a reflection shows only where the lacquer is */
   if(a < 1e-4) discard; o = vC*a;
 }`;
@@ -104,7 +107,7 @@ export class Dust {
     this.mesh = new THREE.Mesh(geo, this.look); this.mesh.frustumCulled = false; this.scene = new THREE.Scene().add(this.mesh);
   }
 
-  /** n flakes from a ball of radius `spread` (m) around x,y,z, thrown at v plus up to `speed` (m/s) any way. size: m, life: s, heat: 0..1. Ignored beyond 64 bursts per step. */
+  /** n flakes from a ball of radius `spread` (m) around x,y,z, thrown at v plus up to `speed` (m/s) any way. size: m, life: s, heat: 0..1, below 0 it is water. Ignored beyond 64 bursts per step. */
   emit({ x, y, z, vx = 0, vy = 0, vz = 0, n = 12, spread = 0, speed = 0, size = .001, life = 2, heat = 0 }) {
     n = Math.min(Math.round(n), this.room - this.born); if (n < 1 || this.batch === BURSTS) return;
     this.bursts.set([x, y, z, this.born, vx, vy, vz, spread, speed, size, life, heat], this.batch++ * 12); this.born += n; this.until = Math.max(this.until, this.now + life * 1.3 + .1);

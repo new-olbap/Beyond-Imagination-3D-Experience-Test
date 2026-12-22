@@ -9,8 +9,9 @@ The page is not a page. It is a slab of glazed porcelain, exactly as large as yo
 | | |
 |---|---|
 | ![The swallow, half mended](docs/2-swallow.jpg) | ![The orchard in bloom](docs/3-orchard.jpg) |
-| ![The island opens an eye](docs/4-whale.jpg) | ![Flight to the broken moon](docs/5-flight.jpg) |
-| ![The page, mended, opens like a flower](docs/6-page.jpg) | ![The permanent collection](docs/7-gallery.jpg) |
+| ![The island opens an eye](docs/4-whale.jpg) | ![The whale leaves the sea](docs/5-flight.jpg) |
+| ![Through the pieces of the broken moon](docs/6-moon.jpg) | ![The leap from the sea to the moon](docs/7-leap.jpg) |
+| ![The page, mended, opens like a flower](docs/8-page.jpg) | ![The permanent collection](docs/9-gallery.jpg) |
 
 All pictures are photographs of the running piece, taken by `tools/play.mjs`.
 
@@ -55,8 +56,8 @@ One continuous take of about four minutes, then a place where you can stay.
 | **The swallow** | The label floats on lacquer. Two of its words sink: "Please touch." You mend the bird you have just hit; it shakes itself, sings, and leaves over the sea. |
 | **The orchard** | Dead trees of blue and white porcelain on a small island. Gold climbs from the roots, and it is spring. |
 | **The island** | "This is not an island." A whale of 180 metres, made of the shards of every vessel that ever broke. |
-| **The flight** | It leaves the sea with the orchard on its back, and a whole flock of swallows overtakes you on the way to a broken moon. |
-| **The moon** | You call its pieces home. Some are missing, and there is only one way to replace them. |
+| **The flight** | It dives, leaves the sea with the orchard on its back, and ploughs through the pieces of a broken moon while a whole flock of swallows overtakes you. |
+| **The moon** | You call its pieces home. Some are missing. The whale has seen it too: it goes back into the sea, takes a run-up, and leaps. |
 | **The page again** | Your own cracks, mended in gold, with the date. One word has changed. |
 | **Permanent collection** | Everything stays there. Tap to break, hold to mend, or only look: the whale swims its rounds, petals fall, the camera wanders from place to place. |
 
@@ -65,16 +66,21 @@ Hidden things: say you are *sorry* (type it) and see what the label answers. The
 
 ## How it is made
 
-Hand-written ES modules, GLSL and Python, about 5,200 lines of JavaScript and shaders in `src/`. The only library is [three.js](https://threejs.org) r187, for its scene graph and maths; every material, effect and simulation below is written for this piece.
+Hand-written ES modules, GLSL and Python, about 5,500 lines of JavaScript and shaders in `src/`. The only library is [three.js](https://threejs.org) r187, for its scene graph and maths; every material, effect and simulation below is written for this piece.
 
 **Breaking and mending**
 - *Shard solver* (`src/sim/shards.js`): every body is one mesh cut into up to 2,805 rigid shards with real thickness, bevels and raw clay inside. The CPU owns one transform per shard, the GPU reads them from a texture, so a whole whale is one draw call. Pieces fly, splash, float and ride the waves; called back, they arrive with momentum, overshoot and settle.
 - *Live fracture of the page* (`src/sim/slab.js`): the cracks are computed from where and when you touch. They creep along a planar map, meet each other, stop there, and leave the words legible.
 - *Gold seams* (`src/render/gold.js`): beads of metal between neighbouring shards, stretched while the pieces move, poured from the point you hold.
 
+**The whale**
+- *It swims, it is not moved* (`src/creatures/way.js`, `src/actors/whale.js`): every joint of its spine passes where its snout has passed, so nothing ever slides sideways. It leans into the turns, beats its tail hard when it climbs, and glides in between.
+- *It is solid* (`src/sim/hull.js`): a tapered capsule around every bone, as thick as the plates on it. The pieces of the moon are knocked aside, spin and chime; vessels are pushed away, heel over and drift back; birds part around it; your gold and the camera slide along its skin.
+- *It is wet*: every part that crosses the surface pushes a wave, throws up drops and mist where it hits hard, leaves a lace of gold behind, and streams for a while once it is out.
+
 **Light and matter**
 - Layered ceramics (`src/render/ceramic.js`): clay, glaze that pools and thins, cobalt under it, gilding over it, crackle, pinholes, warm translucency on thin edges, sixteen painted motifs. A shard shows the drawing of the vessel it came from.
-- Black lacquer (`src/render/lacquer.js`, `src/sim/sea.js`): planar reflections bent by a GPU wave simulation, gold flakes in depth, and a fluid simulation of the gold you spill on it.
+- Black lacquer (`src/render/lacquer.js`, `src/sim/sea.js`): planar reflections bent by a GPU wave simulation, gold flakes in depth, and a fluid simulation of the gold you spill on it. Smooth as a mirror near a hand, an ocean near a whale: far out, seven trains of wind waves run through each other. Each fades before it is finer than a pixel, and what is lost that way comes back as the path of the moon on the water.
 - The visitor (`src/render/drop.js`): a ray-marched drop of liquid metal on a spring. Its thread thins and breaks into beads, as real liquid threads do.
 - Analytic studio lights instead of an environment map, so that the mood can change in every frame; one shadow map; the drop is a lamp.
 - The lens (`src/render/post.js`): horizon-based ambient occlusion, two-layer depth of field with separate discs for bright specks and cat's-eye bokeh, camera motion blur, eye adaptation, a small bloom, a tone curve made for gold and cobalt, sharpening, edge-aware upscaling, dithering.
@@ -108,17 +114,17 @@ What could be measured there, over a whole visit at *High*, per image:
 
 | | Triangles | Draw calls | Script time: mean / 90 % under |
 |---|---|---|---|
-| The page | 0.1 – 2.1 M | 34 – 81 | 3.9 ms / 6.3 ms |
-| The swallow | 0.9 – 3.3 M | 41 – 83 | 2.7 ms / 3.9 ms |
-| The orchard | 3.7 – 5.3 M | 61 – 98 | 3.6 ms / 5.0 ms |
-| The island | 3.4 – 5.9 M | 82 – 131 | 3.5 ms / 4.7 ms |
-| The flight | 3.3 – 4.3 M | 93 – 118 | 3.3 ms / 4.4 ms |
-| The moon | 2.7 – 3.6 M | 82 – 90 | 4.1 ms / 6.1 ms |
-| The page again | 0.2 – 4.1 M | 34 – 129 | 3.1 ms / 3.9 ms |
-| Permanent collection | 3.3 – 3.8 M | 97 – 121 | 3.4 ms / 4.2 ms |
+| The page | 0.1 – 2.2 M | 34 – 81 | 4.1 ms / 7.0 ms |
+| The swallow | 0.9 – 3.3 M | 41 – 83 | 2.9 ms / 3.9 ms |
+| The orchard | 3.7 – 5.3 M | 61 – 98 | 3.6 ms / 4.5 ms |
+| The island | 3.5 – 5.9 M | 83 – 132 | 4.2 ms / 5.8 ms |
+| The flight | 3.0 – 4.8 M | 82 – 124 | 4.7 ms / 6.0 ms |
+| The moon | 2.3 – 3.9 M | 41 – 104 | 4.5 ms / 5.6 ms |
+| The page again | 0.2 – 4.1 M | 34 – 129 | 3.4 ms / 4.7 ms |
+| Permanent collection | 3.2 – 3.7 M | 96 – 122 | 3.9 ms / 4.7 ms |
 
-- **Processor**: at 60 images a second there are 16.7 ms for each; this slow machine needs 3.5 on average for everything written in JavaScript, drawing commands included. Story, physics and camera alone take 0.5 ms, and went over 8 ms in 3 images out of 15,312. The worst of these (53 ms) rebuilds the page from your own cracks, behind a white screen.
-- **Memory**: 193 MB of graphics memory in *Performance*, 417 in *Balanced*, 590 in *High*, 951 in *Ultra* (2880 × 1800), added up from every texture, buffer and target.
+- **Processor**: at 60 images a second there are 16.7 ms for each; this slow machine needs 3.9 on average for everything written in JavaScript, drawing commands included. Story, physics and camera alone take 0.7 ms, and went over 8 ms in 5 images out of 16,192. The worst of these (69 ms) rebuilds the page from your own cracks, behind a white screen.
+- **Memory**: 244 MB of graphics memory in *Performance*, 475 in *Balanced*, 660 in *High*, 997 in *Ultra*, on a screen of 2880 × 1800, added up from every texture, buffer and target, the canvas included.
 - **Nothing late, nothing lost**: the 54 shader programs are compiled before the first image and none after it, in the whole story. After four rounds through the tiers, 44 resizes and four minutes in the collection there are exactly as many textures and buffers as before.
 - **Two graphics drivers**: it runs on SwiftShader and on Mesa. On the stricter one, Mesa, the intermediate images (light, reflections, waves, dust) of 200 moments in four acts were read back: not one undefined value.
 - **Sound**: −16.6 LUFS over the visit, true peak −2.4 dBFS, so nothing clips.
@@ -128,7 +134,7 @@ What could be measured there, over a whole visit at *High*, per image:
 - Not yet seen on a real graphics card (see above). If it is slow on yours, choose *Balanced* in the menu.
 - The shaders are compiled before the first image so that nothing stutters later; on Windows this can take some seconds under "Please wait."
 - Phones are supported in the layout and the controls, not tuned for: expect the lower tiers.
-- Shards do not collide with each other, only with the lacquer and with the back of the whale.
+- Shards do not collide with each other, only with the lacquer and with the whale.
 - Reflections on the lacquer are true; porcelain and gold mirror the lights, the drop and the night, not each other.
 - If the browser takes the graphics card away (driver reset, laptop waking up), the page reloads and the story starts again.
 
@@ -138,7 +144,7 @@ What could be measured there, over a whole visit at *High*, per image:
 npm test
 ```
 
-runs 38 tests in about two minutes (Node 22.15 or later): the whole story played without a picture by a curious visitor and by one who touches nothing, the camera at several image rates, the fracture, the quality control. One test opens the real page in Chromium and touches it; it needs the line below, and is skipped without it.
+runs 46 tests in about two minutes (Node 22.15 or later): the whole story played without a picture by a curious visitor and by one who touches nothing, the camera at several image rates, the fracture, the quality control, and the whale: that it never slides, turns on the spot or jumps, and that nothing goes through it. One test opens the real page in Chromium and touches it; it needs the line below, and is skipped without it.
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium

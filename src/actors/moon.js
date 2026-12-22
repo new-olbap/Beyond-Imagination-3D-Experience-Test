@@ -14,7 +14,7 @@ export class Moon {
     this.set = new ShardSet(a, { scale: RADIUS, mode: PAINT.MOON, paint: true, seed: 9, seamWidth: .026, seamHeight: .009, ceramic: { uGilt: { value: 1 }, uPaintScale: { value: 1.6 }, uTiles: { value: new THREE.Vector4(12, 0, 0, 0) }, uLume: { value: this.lume }, uMoonR: { value: RADIUS }, uAccent: { value: .55 } } });
     this.object = this.set.object; this.set.root.p.copy(AT); this.set.gravity = 0; this.scatter(); this.rung = -1;
     this.set.onLock = (i, x, y, z, r) => { const bell = world.real - this.rung > .24; if (bell) this.rung = world.real; world.hear(bell ? 'moonlock' : 'lock', ax.set(x, y, z), { size: clamp(r / 26), gain: bell ? .7 : 2 }); /* sixty a second: a few great bells, and porcelain for the others */ world.dust.emit({ x, y, z, n: 6, spread: r * .6, speed: r * .5, size: .35, life: 2.4, heat: .8 }); };
-    const g = a.meta.whale; this.pose = { p: new THREE.Vector3(...(g?.p ?? [0, 0, .95])).multiplyScalar(RADIUS).add(AT), q: new THREE.Quaternion(...(g?.q ?? [0, .7071, 0, .7071])), params: g?.params ?? {} }; // where, and how, the whale fits the hole like a key
+    const g = a.meta.whale; this.pose = { p: new THREE.Vector3(g.p[0], g.p[1], g.p[2] + .91).multiplyScalar(RADIUS).add(AT), q: new THREE.Quaternion(...g.q), params: g.params }; // where, and how, the whale fits the hole like a key: the hole was cut along z, and the shell is that far in front of the middle
   }
 
   /** What held reads as a crescent. What broke away hangs in a long veil, the lightest pieces furthest. */
@@ -23,7 +23,7 @@ export class Moon {
     s.home(); for (const i of own) s.place(i, AT.x + c[i * 3] * 1.012, AT.y + c[i * 3 + 1] * 1.012, AT.z + c[i * 3 + 2] * 1.012, q.identity());
     far.forEach((i, n) => {
       const t = n / far.length, r = k => s.R[(i * 4 + k) % s.R.length] - .5, d = (.10 + 3.6 * t ** 1.5) * R, w = (.25 + 1.1 * Math.sin(Math.PI * Math.min(1, t * 1.15 + .08))) * R, k = (1 - t) ** 2;
-      s.place(i, AT.x + c[i * 3] * k + d * .90 + r(0) * w, AT.y + c[i * 3 + 1] * k + d * .52 - d * d / R * .11 + r(1) * w * .8, AT.z + c[i * 3 + 2] * k + r(2) * w * 1.6, q.setFromEuler(e.set(r(5) * 7 * Math.min(1, t * 3), r(6) * 7 * Math.min(1, t * 3), r(7) * 7 * Math.min(1, t * 3))), REST);
+      s.place(i, AT.x + c[i * 3] * k + d * .90 + r(0) * w, AT.y + c[i * 3 + 1] * k + d * .52 - d * d / R * .11 + r(1) * w * .8, AT.z + c[i * 3 + 2] * k + d * .5 + r(2) * w * 1.6, q.setFromEuler(e.set(r(5) * 7 * Math.min(1, t * 3), r(6) * 7 * Math.min(1, t * 3), r(7) * 7 * Math.min(1, t * 3))), REST);
     });
   }
   /** The visitor passes through the veil: pieces drift aside, turn over, and lean after the gold when it calls. */

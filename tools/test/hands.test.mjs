@@ -46,6 +46,14 @@ test('the sea is as rough at 144 images a second as at 60', async () => {
   assert.ok(Math.abs(push[1] / push[0] - 1) < .2, `${(push[1] / push[0]).toFixed(2)} times the push`);
 });
 
+test('with the hand at the very bottom of the window, no hole is cut in the sea', async () => {
+  for (const act of [3, 7]) {
+    const { W } = await boot({ act }), c = W.camera; let spare = Infinity; W.resize(390, 844); W.input.seen = true; // a phone held upright sees the most of what is just below
+    for (let t = 0; t < 14; t += 1 / 30) { W.input.y = -1; W.frame(1 / 30); c.updateMatrixWorld(); const e = c.matrixWorld.elements, fall = e[9] + Math.tan(c.fov * Math.PI / 360) * e[5]; if (fall > 0) spare = Math.min(spare, c.position.y / fall / c.near); } // where the lowest ray meets the water, against where the picture starts
+    assert.ok(spare > 1, `act ${act}: the picture starts ${(1 / spare).toFixed(1)} times too far`);
+  }
+});
+
 test('the bird leaves the bowl that breaks, and comes back when it is whole', async () => {
   const { W, director: { act } } = await boot({ act: 7 }), bowl = W.vessels.all.at(-1).set, bird = W.swallow; run(W, 2); assert.ok(!bird.flying);
   act.under = () => ({ s: bowl, i: 0, t: 1 }); act.tap(); run(W, 12); assert.ok(bowl.mended < 1 && bird.flying && bird.p.y > .5, `it stands at ${bird.p.y.toFixed(3)} m`);

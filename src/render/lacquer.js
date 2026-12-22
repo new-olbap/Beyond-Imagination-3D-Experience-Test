@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { G, NOISE, LIGHT } from './shared.js';
 import { GOLD_GLSL } from './gold.js';
 
-/** The sea: black urushi, mirror-smooth, with gold flakes hanging in its depth and poured gold floating on it. */
+/* The wind over open water: seven trains of waves that run through each other. Wave vector (1/m), speed of its phase (deep water), slope. */
+const WIND = [0, .9, -.7, .35, -1.15, 1.3, -.2].map((a, i) => { const k = .19 * 1.52 ** i; return `vec4(${[k * Math.cos(a + .5), k * Math.sin(a + .5), Math.sqrt(9.8 * k), .016].map(x => x.toFixed(4))})`; });
+
+/** The sea: black urushi, with gold flakes hanging in its depth and poured gold floating on it. Smooth as a mirror at the scale of a hand, and an ocean at the scale of a whale. */
 export class Lacquer {
   constructor(seaUniforms, seaGLSL) {
     // log-polar: every cell has the same size on screen, and no huge triangle passes under the camera (their depth is garbage)
@@ -10,7 +13,7 @@ export class Lacquer {
     for (let r = 0, k = 0; r <= rings; r++) for (let s = 0; s <= seg; s++, k += 3) { const a = s / seg * Math.PI * 2; pos.set([Math.cos(a), r ? (r - 1) / (rings - 1) : -1, Math.sin(a)], k); }
     for (let r = 0; r < rings; r++) for (let s = 0; s < seg; s++) { const a = r * (seg + 1) + s, b = a + seg + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
-    this.uniforms = { ...G, ...seaUniforms, uMirror: { value: null }, uMirrorMat: { value: new THREE.Matrix4() }, uCentre: { value: new THREE.Vector4(0, 0, 5000, .1) }, uSwell: { value: new THREE.Vector4(.004, 1, 0, 0) }, uFilm: { value: 1 }, uFlake: { value: 1 } };
+    this.uniforms = { ...G, ...seaUniforms, uMirror: { value: null }, uMirrorMat: { value: new THREE.Matrix4() }, uCentre: { value: new THREE.Vector4(0, 0, 5000, .1) }, uSwell: { value: new THREE.Vector4(.004, 1, 0, 0) }, uFilm: { value: 1 }, uFlake: { value: 1 }, uMoonAt: { value: new THREE.Vector4(0, 1, 0, 1) }, uGlade: { value: new THREE.Vector3() } };
     this.mesh = new THREE.Mesh(geo, new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: this.uniforms,
       vertexShader: /* glsl */`
@@ -19,7 +22,8 @@ in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uCentr
 void main(){ float d = position.y < 0. ? 0. : uCentre.w*pow(uCentre.z/uCentre.w, position.y); vec3 p = vec3(position.x*d + uCentre.x, 0., position.z*d + uCentre.y); p.y = seaSample(p.xz).x; vP = p; gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
       fragmentShader: /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-in vec3 vP; uniform sampler2D uMirror; uniform mat4 uMirrorMat; uniform vec4 uSwell; uniform float uFilm, uFlake; out vec4 o;
+in vec3 vP; uniform sampler2D uMirror; uniform mat4 uMirrorMat; uniform vec4 uSwell; uniform float uFilm, uFlake; uniform vec4 uMoonAt; uniform vec3 uGlade; out vec4 o;
+const vec4 WIND[7] = vec4[](${WIND});
 ${seaGLSL}${NOISE}${LIGHT}${GOLD_GLSL}
 /* one layer of flakes on a grid whose cell follows the pixel size, so there is gold at every distance */
 vec3 nashiji(vec2 p, vec3 v, float cell, float seed){
@@ -40,12 +44,20 @@ void main(){
   /* slow breathing swell, always there */
   vec2 q = vP.xz; float T = uTime*uSwell.y; vec2 s = w.yz; float fade = 1./(1. + t*.004);
   s += uSwell.x*fade*vec2(cos(q.x*.9 + q.y*.35 + T*.7) + .6*cos(q.x*.31 - q.y*.52 - T*.45), sin(q.y*.8 - q.x*.3 + T*.6) + .6*sin(q.y*.37 + q.x*.41 + T*.38));
+  /* each train fades before it is finer than the pixels; what is lost that way (the variance of the slope) comes back in the light of the moon */
+  float far = smoothstep(14., 70., t), lost = 0.;
+  if(far > 0.){ float wa = 5.*vnoise(q*.017 + uTime*.03); vec2 dx = dFdx(q), dy = dFdy(q); for(int i = 0; i < 7; i++){ vec4 k = WIND[i]; float seen = smoothstep(2.6, .8, abs(dot(k.xy, dx)) + abs(dot(k.xy, dy))); s += far*seen*k.w*normalize(k.xy)*cos(dot(k.xy, q) - k.z*uTime + wa*float(i % 3 + 1)*.6); lost += .5*far*k.w*k.w*(1. - seen*seen); } }
   vec3 n = normalize(vec3(-s.x, 1., -s.y)); float nv = clamp(dot(n, v), .015, 1.);
-  vec4 c = uMirrorMat*vec4(vP + vec3(n.x, 0., n.z)*min(t*.55, 30.), 1.); float lod = clamp(log2(1. + length(s)*9.), 0., 3.); vec3 m = soft(c.xy/c.w, lod);
+  /* close up the picture in the mirror only shifts; far away it is looked up where the ray really goes, which draws it out towards the viewer */
+  vec3 r = reflect(-v, n); r.y = max(r.y, .02); vec4 c = uMirrorMat*vec4(mix(vP + vec3(n.x, 0., n.z)*min(t*.55, 30.), vP + r*min(t, 260.), far), 1.); float lod = clamp(log2(1. + length(s)*9. + sqrt(lost)*60.), 0., 3.); vec3 m = soft(c.xy/c.w, lod);
   float F = .055 + .945*pow(1. - nv, 5.); vec3 col = vec3(.0030, .0017, .0013) + vec3(.030, .0085, .004)*pow(1. - nv, 2.2)*.35;
   /* refracted view into the depth: three sheets of flakes */
   if(uFlake > 0.){ vec3 rd = refract(-v, n, 1./1.55); float base = exp2(ceil(log2(px*9.))); for(int i=0;i<3;i++){ float cell = base*exp2(float(i)), k = i == 0 ? smoothstep(base, base*.5, px*9.) : 1.; vec2 at = vP.xz + rd.xz/max(-rd.y, .2)*cell*(1.5 + float(i)*2.); col += uFlake*nashiji(at, v, cell, float(i) + 1.)*k*(1. - F)*(1. - .22*float(i)); } }
   col = mix(col, m, F);
+  /* where a crest is thin the night shines through it, amber like lacquer against a lamp */
+  col += vec3(.105, .040, .010)*far*smoothstep(.2, 5., w.x)*(.25 + .75*clamp(length(w.yz)*3., 0., 1.));
+  /* the path of the moon: wavelets too small to be drawn, each holding a piece of it */
+  if(far > 0. && dot(uGlade, vec3(1.)) > 0.){ vec3 L = uMoonAt.xyz - vP; float D = length(L), a = uMoonAt.w/D*.5; vec3 h = normalize(v + L/D); vec2 e = -h.xz/h.y - s, g = e + ripples(q*vec2(.45, 1.) + uTime*.6, px*5.)*(.06 + sqrt(lost)*7.); float near = dot(e, e)/(a*a), hit = smoothstep(1.2, .5, length(g)/a); col += uGlade*far*hit*smoothstep(.5, 1.6, near)*(.055 + .945*pow(max(1. - dot(v, h), 0.), 5.)); }
   float g = seaGold(vP.xz)*uFilm;
   if(g > .002){
     /* leaf on lacquer: a thick rim, slow wrinkles, fine grain; it mirrors the same night, in gold */

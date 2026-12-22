@@ -17,6 +17,6 @@ for (const lazy of [false, true]) test(lazy ? 'nobody touches anything: the stor
   }
   if (process.env.VERBOSE) console.log(said.map(s => s.join('  ')).join('\n')); assert.deepEqual(at.map((_, i) => i), [0, 1, 2, 3, 4, 5, 6, 7]); assert.ok(said.length > 14); assert.ok(eye > .9, 'the whale never opened its eyes'); assert.ok(W.page.set.O.some(x => Math.abs(x) > .5), 'the camera went through a page that never opened');
   for (const n of [1, 2, 3, 4, 5, 7]) assert.ok(notes[n] > 10, `act ${n} has no music (${notes})`); for (const k in heard) assert.ok(heard[k] > .6, `${k} is never heard (${heard[k]})`);
-  assert.ok(!whale.still && !whale.goal.arch, 'the whale of the gallery swims in the pose it took for the moon');
+  assert.ok(whale.pace > 10 && !whale.goal.arch, 'the whale of the gallery hangs in the pose it took for the moon');
   for (const s of [W.swallow.set, W.moon.set]) assert.ok(s.D.every(Number.isFinite)); if (lazy) for (const t of W.orchard.trees) assert.equal(t.set.mended, 1);
 });
