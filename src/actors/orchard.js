@@ -3,7 +3,7 @@ import { ShardSet, REST, NEVER } from '../sim/shards.js';
 import { PAINT, SWAY } from '../render/ceramic.js';
 import { G, NOISE, LIGHT, SHARD_VERT } from '../render/shared.js';
 import { GOLD_GLSL } from '../render/gold.js';
-import { clamp } from '../core/motion.js';
+import { Follow, clamp } from '../core/motion.js';
 
 const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), p = new THREE.Vector3(), e = new THREE.Euler();
 // variant, along the back, across it, heading, size: an old orchard has gaps, a tall one in front, one that leans away
@@ -20,14 +20,14 @@ void bloom(inout vec3 p, inout vec3 n, float part, float hinge, float e){
 const PETAL_SURFACE = /* glsl */`
 vec3 petal(vec3 P, vec3 n, float part, float r, float seed){
   vec3 v = normalize(uEye - P); if(dot(n, v) < 0.) n = -n; bool gold = part > 6.5, stem = part > 4.5 && part < 5.5;
-  vec3 alb = gold ? vec3(0) : stem ? vec3(.30, .035, .028) : mix(vec3(.86, .60, .56), vec3(.90, .88, .86), smoothstep(.0, .55, r + seed*.35)); /* white porcelain, a breath of iron red where the petal begins */
-  return fogged(lit(Surf(P, n, v, alb, gold ? GOLD_F0 : vec3(.045), gold ? .3 : .22, .85, gold ? 0. : 1., .35, vec3(0))), P);
+  vec3 alb = gold ? vec3(0) : stem ? vec3(.30, .035, .028) : mix(vec3(.88, .36, .44), vec3(.98, .92, .92), smoothstep(.0, .55, r + seed*.35)); /* white porcelain, a breath of iron red where the petal begins */
+  return fogged(lit(Surf(P, n, v, alb, gold ? GOLD_F0 : vec3(.045), gold ? .3 : .22, .85, gold ? 0. : 1., .35, gold ? vec3(0) : uMoonCol*alb*vec3(.75, .60, .75)*max(.2 - .8*dot(n, uMoonDir), 0.)/PI)), P); /* the moon shines through a whole crown, not only through its first petal */
 }`;
 
 /** One plum tree: a broken trunk, its flowers, and the plate of the island it grows from. */
 class Tree {
   constructor(world, whale, lods, [v, z, x, yaw, size], n) {
-    const a = world.assets['tree' + v], s = this.set = world.wire(new ShardSet(a, { scale: size, mode: PAINT.UV, uv: true, sway: true, seed: 20 + n, seamWidth: .075, seamHeight: .028, ceramic: { uPaintScale: { value: .42 }, uTiles: { value: new THREE.Vector4(13, 0, 0, 0) }, uThin: { value: .05 }, uSway: { value: new THREE.Vector4(.012, .9, .13, n * 2.1) } } }), .35, .32);
+    const a = world.assets['tree' + v], s = this.set = world.wire(new ShardSet(a, { scale: size, mode: PAINT.UV, uv: true, sway: true, seed: 20 + n, seamWidth: .075, seamHeight: .028, ceramic: { uPaintScale: { value: .42 }, uTiles: { value: new THREE.Vector4(13, 0, 0, 0) }, uThin: { value: .05 }, uSway: { value: new THREE.Vector4(.012, .9, .13, n * 2.1) } } }), .35, .18);
     const g = whale.ground(x, z), f = g.i * 3; this.whale = whale; this.plate = g.i; s.ground = (...at) => whale.deck(...at); this.lp = new THREE.Vector3(x - whale.set.C[f], g.y - whale.set.C[f + 1], z - whale.set.C[f + 2]); this.lq = new THREE.Quaternion().setFromUnitVectors(UP, g.n.clone().lerp(UP, .55).normalize()).multiply(q.setFromAxisAngle(UP, yaw));
     this.n = n; this.open = false; this.dist = a.dist; this.far = a.meta.distMax; this.object = s.object; this.follow();
     // flowers live in the same texture as the shards: they hold on as long as their branch does
@@ -66,7 +66,7 @@ class Tree {
 /** The trees on the back of the whale, and the petals they let go. */
 export class Orchard {
   constructor(world, whale) {
-    this.w = world; this.object = new THREE.Group(); const b = world.assets.blossom, json = b.meta.rig, at = (k, c, norm) => new THREE.BufferAttribute(b[k], c, norm);
+    this.w = world; this.wind = 0; this.gust = new Follow(0); this.object = new THREE.Group(); const b = world.assets.blossom, json = b.meta.rig, at = (k, c, norm) => new THREE.BufferAttribute(b[k], c, norm);
     const geo = [0, 1, 2].map(l => new THREE.BufferGeometry().setAttribute('aPos', at(`l${l}Pos`, 3)).setAttribute('aNrm', at(`l${l}Nrm`, 2, true)).setAttribute('aPart', at(`l${l}Part`, 2)).setIndex(at(`l${l}Index`, 1)));
     const head = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uBloomAt, uSize; uniform highp sampler2D uRest;
@@ -86,7 +86,7 @@ void main(){
 
   /** Falling petals: a box of air that travels with the eye and grows with the focus distance. A petal keeps its place as a fraction of the box: when the box grows, it only moves away along the line of sight. */
   #petals(a) {
-    const n = 1400, geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('aPos', new THREE.BufferAttribute(a.l0Pos, 3)); geo.setAttribute('aNrm', new THREE.BufferAttribute(a.l0Nrm, 2, true)); geo.setIndex(new THREE.BufferAttribute(a.l0Index, 1)); geo.instanceCount = n;
+    const n = 4000, geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('aPos', new THREE.BufferAttribute(a.l0Pos, 3)); geo.setAttribute('aNrm', new THREE.BufferAttribute(a.l0Nrm, 2, true)); geo.setIndex(new THREE.BufferAttribute(a.l0Index, 1)); geo.instanceCount = n;
     let hinge = 0; for (let i = 0; i < a.l0Pos.length; i += 3) hinge = Math.min(hinge, a.l0Pos[i]); // it turns about its middle, but it grew from there
     const u = { ...G, uFall: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 0, 12) }, uDrift: { value: new THREE.Vector4() } };
     const mesh = new THREE.Mesh(geo, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: u, vertexShader: /* glsl */`
@@ -109,8 +109,8 @@ void main(){
 
   update(dt, now, pull) {
     const eye = this.w.camera.position, { petals: { mesh, u } } = this; for (const t of this.trees) t.update(dt, now, this.asleep ? 0 : pull, eye);
-    mesh.visible = u.uFall.value > .001; const S = clamp(this.w.rig.focus * 1.6, 5, 60), b = u.uBox.value, d = u.uDrift.value, on = (x, by) => { x += by / (S * 2); return x - Math.floor(x); };
-    d.set(on(d.x, .5 * dt + b.x - eye.x), on(d.y, (b.y - eye.y) / .6), on(d.z, .25 * dt + b.z - eye.z), d.w + dt / (S * 1.2)); b.set(eye.x, eye.y, eye.z, S); // a light wind, and the air does not travel with the eye
+    mesh.visible = u.uFall.value > .001; const S = clamp(this.w.rig.focus * 1.1, 5, 60), b = u.uBox.value, d = u.uDrift.value, on = (x, by) => { x += by / (S * 2); return x - Math.floor(x); };
+    const g = this.gust.to([this.wind], 2, dt).x[0]; d.set(on(d.x, (.5 + 1.5 * g) * dt + b.x - eye.x), on(d.y, (b.y - eye.y) / .6), on(d.z, (.25 - 4 * g) * dt + b.z - eye.z), d.w + dt / (S * 1.2)); b.set(eye.x, eye.y, eye.z, S); // a light wind, and the air does not travel with the eye
   }
   get mended() { return this.trees.reduce((a, t) => a + t.set.mended, 0) / this.trees.length; }
   dispose() { for (const t of this.trees) t.dispose(); this.petals.mesh.geometry.dispose(); this.petals.mesh.material.dispose(); }

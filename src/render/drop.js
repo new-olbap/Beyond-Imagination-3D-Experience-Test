@@ -139,7 +139,7 @@ const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(),
 /** The visitor: a drop of molten gold on a spring, the thread it leaves behind, and the lamp of the scene. */
 export class Drop {
   constructor() {
-    this.target = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.scale = .012; this.carry = new THREE.Vector3(); this.hold = 0; this.light = 1; this.attractors = []; this.clear = null; // clear(p), as for the camera
+    this.target = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.scale = .012; this.carry = new THREE.Vector3(); this.hold = 0; this.light = 1; this.gain = 1; this.attractors = []; this.clear = null; // clear(p), as for the camera
     this.from = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 1, 0); this.was = new THREE.Vector3(); this.moved = new THREE.Vector3(); this.h = 0; this.air = new THREE.Vector3(); this.rel = new THREE.Vector3(); this.run = new THREE.Vector3(); // how far the air has gone; place and speed of the drop in it
     this.Q = new Float64Array(6); this.dQ = new Float64Array(6); this.O = new THREE.Vector3(); this.dO = new THREE.Vector3(); // surface tension: quadrupole (xx yy zz xy xz yz) and octupole
     this.tips = Array.from({ length: TIPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3() }));
@@ -232,6 +232,6 @@ export class Drop {
     U.uHead.value.set(p.x, p.y, p.z, R); U.uQ.value.set(Q[0], Q[3], Q[4], Q[3], Q[1], Q[5], Q[4], Q[5], Q[2]); U.uHold.value = h; U.uNow.value = now; U.uHeat.value = Math.min(1, (.46 + .12 * h) * Math.sqrt(this.light) * live); U.uSpan.value.set(this.first, this.last); this.feed += (Math.min(1, sp / 2) - this.feed) * (1 - Math.exp(-dt * 5)); U.uFeed.value.set(this.last > this.first ? this.off(this.last - 1, rel) / R * PER / BEAD : 0, this.feed);
     const sky = G.uHorizon.value; U.uGain.value = Math.max(1, 1.1 / (sky.x * .3 + sky.y * .5 + sky.z * .2 + .02));
     this.trail.visible = this.last > this.first; this.trail.geometry.setDrawRange(0, (this.last - this.first) * 6);
-    G.uGold.value.set(p.x, p.y, p.z, R * size); G.uGoldCol.value.set(9, 5.2, 1.7).multiplyScalar(glow);
+    G.uGold.value.set(p.x, p.y, p.z, R * size); G.uGoldCol.value.set(9, 5.2, 1.7).multiplyScalar(glow * this.gain);
   }
 }

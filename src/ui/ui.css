@@ -5,6 +5,7 @@
   --ink: #1b1713; --hint: #7a4a12; --gold: #b07a1e; --light: 243 241 236;
   --rise: cubic-bezier(.22, .1, .2, 1);
 }
+@media (max-width: 500px) { :root { --s: 16px } } /* held in the hand */
 .night { --ink: #f3ede1; --hint: #ebc06a; --gold: #e0a83e; --light: 0 0 0;
   --halo: drop-shadow(0 0 2px rgb(var(--light) / .5)) drop-shadow(0 0 8px rgb(var(--light) / .45)) drop-shadow(0 0 22px rgb(var(--light) / .35)) }
 .night, .night body { background: #0b0d12 }
@@ -18,8 +19,9 @@
 .in { transition: opacity .9s var(--rise) }
 .out { opacity: 0; transition: opacity .35s ease-out }
 
-#shade { position: fixed; left: 0; bottom: 0; width: calc(50em + 2 * var(--m)); height: calc(13em + 3.5 * var(--m)); opacity: 0; transition: opacity 1.2s; background: radial-gradient(farthest-side at 0 100%, rgb(var(--light) / .72), rgb(var(--light) / .7) 40%, rgb(var(--light) / .56) 58%, rgb(var(--light) / .22) 80%, transparent) }
-.night #shade:has(+ #caption .in) { opacity: 1 } /* white porcelain right behind the text still leaves it 5:1; on the white page there is nothing to shade */
+#shade { position: fixed; left: 0; bottom: 0; width: calc(38em + 2 * var(--m)); height: calc(9.5em + 3 * var(--m)); opacity: 0; transition: opacity 1.2s; background: radial-gradient(farthest-side at 0 100%, rgb(var(--light) / .72), rgb(var(--light) / .7) 42%, rgb(var(--light) / .5) 62%, rgb(var(--light) / .16) 84%, transparent) }
+.night #shade { animation: nightfall 1.2s } @keyframes nightfall { from, to { visibility: hidden } } /* the shade of the last label on the white page would turn black before the page has fallen */
+#shade:has(+ #caption .in) { opacity: 1 } /* white porcelain right behind the text still leaves it 5:1; the colour of the page, it only hides the gold seams that run under the text */
 #caption { position: fixed; left: max(var(--m), env(safe-area-inset-left)); bottom: calc(max(var(--m), env(safe-area-inset-bottom)) - .31em); width: min(26em, 100vw - 2 * var(--m)); filter: var(--halo, none) }
 #caption p { display: grid; min-height: 1.5em }
 #caption span { grid-area: 1 / 1; text-wrap: pretty }

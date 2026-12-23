@@ -22,9 +22,9 @@ export class EndAct {
 
   *script() {
     const { w, page } = this;
-    w.white(1, 3.2); w.hear('whiteout', w.moon.set.root.p, { size: 1 }); yield 3.4;
-    w.night(false); w.ui.theme(0); w.light.go('studio', 0); w.rig.hand = .3; w.rig.parallax = .25; w.rig.shot({ ...Page.view }, true); w.engine.focus.set(0, 1.2, 0, 2.6); w.sea.clear(); w.sea.setWindow(0, .6, 7); w.grow(.0005, 0); w.drop.light = 0; w.reach = (o, d, out) => { const t = (.03 - o.z) / d.z; return out.copy(d).multiplyScalar(t).add(o); }; w.drop.reset(...CENTRE.toArray()); page.restore(1.6); w.white(0, 2.6); w.keep(page);
-    w.hear('seam', CENTRE, { size: .6 }); yield 4.2; w.ui.caption({ title: 'end.title', note: ['end.note', { date: new Date() }] }); w.grow(.02, 1.4); w.drop.light = .12; w.drop.reset(...w.aim().toArray()); yield 2.4;
+    w.white(1, 2); w.hear('whiteout', w.moon.set.root.p, { size: 1 }); yield 2.3;
+    w.night(false); w.ui.theme(0); w.light.go('studio', 0); w.rig.hand = .3; w.rig.parallax = .25; w.rig.shot({ ...Page.view }, true); w.engine.focus.set(0, 1.2, 0, 2.6); w.sea.clear(); w.sea.setWindow(0, .6, 7); w.grow(.0005, 0); w.drop.light = 0; w.reach = (o, d, out) => { const t = (.03 - o.z) / d.z; return out.copy(d).multiplyScalar(t).add(o); }; w.drop.reset(...CENTRE.toArray()); page.restore(.8); w.white(0, 1); w.keep(page);
+    w.hear('seam', CENTRE, { size: .6 }); yield 5; w.ui.caption({ title: 'end.title', note: ['end.note', { date: new Date() }] }); w.grow(.02, 1.4); w.drop.light = .12; w.drop.reset(...w.aim().toArray()); yield 2.4;
     // it says so itself
     this.ready = true; w.ui.say?.('end.touch'); yield orAfter(26, () => this.at); if (!this.at) { this.at = [0, 0]; page.set.ring(CENTRE, 2.6, 1.7, .1); } w.night(true); w.light.go('fall', .3); yield .55; // night has fallen behind the page before it opens
     this.opened = true; w.ui.clear(); page.set.ring(V(CENTRE.x + this.at[0], CENTRE.y + this.at[1], 0), 3.2, 1.1, .3); w.hear('resonance', CENTRE, { size: .7 }); stage(w, -15); w.light.go('gallery', 2.6); w.ui.theme(1); w.reach = null; page.open(this.at); w.drop.light = 1;

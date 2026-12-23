@@ -287,7 +287,7 @@ const shaders = {
 
   final: `uniform sampler2D tScene, tBloom;
   uniform vec2 size; uniform vec3 lift, gamma, gain; uniform uint seed;
-  uniform float bloom, sharpen, vignette, grain, aberration, bars, whiteFade, blackFade, saturation;
+  uniform float bloom, sharpen, vignette, grain, aberration, bars, whiteFade, blackFade, saturation, contrast;
   const vec3 PAPER = vec3(243, 241, 236) / 255., PAPER_LIGHT = vec3(1, .982, .936); // film(PAPER_LIGHT) = PAPER
   vec3 noise(uvec3 v) { // pcg3d
     v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
@@ -350,6 +350,7 @@ const shaders = {
     float v = 1. + r2 * vignette * .6 * (1. - whiteFade);
     c = film(mix(c * E * (1. + 10. * whiteFade) / (v * v), PAPER_LIGHT, whiteFade * whiteFade)); // white is a flood of light: highlights burn first, then the veil
     c = mix(12.92 * c, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+    c -= contrast * c * (1. - c) * max(1. - 2. * c, 0.); // the lower half of an S curve: the night gets its black back, and nothing above mid-grey moves
     c = pow(max(c * gain + lift * (1. - c), 0.), 1. / gamma);
     c = max(mix(vec3(luma(c)), c, saturation), 0.);
     uvec2 id = uvec2(gl_FragCoord.xy);
@@ -401,7 +402,7 @@ const u = {
   full: new THREE.Vector2(), zk: new THREE.Vector2(), lens: new THREE.Vector3(), ev: 1, autoK: 0, aoOn: false, dofOn: false,
   ray: new THREE.Vector4(), px: new THREE.Vector2(), aoSize: new THREE.Vector2(), aoN: new THREE.Vector2(), aoPower: 1, taps: 0,
   toPrev: new THREE.Matrix4(), shutter: 0, stride: 1, first: false, widen: 0, rate: new THREE.Vector2(), size: new THREE.Vector2(), seed: 0,
-  bloom: 0, sharpen: 0, vignette: 0, grain: 0, aberration: 0, bars: 0, whiteFade: 0, blackFade: 0, saturation: 1, lift: null, gamma: null, gain: null,
+  bloom: 0, sharpen: 0, vignette: 0, grain: 0, aberration: 0, bars: 0, whiteFade: 0, blackFade: 0, saturation: 1, contrast: 0, lift: null, gamma: null, gain: null,
 };
 
 export class Post {
@@ -409,7 +410,7 @@ export class Post {
   params = {
     focus: 1, fstop: 5.6, focalLength: 100, aoRadius: .1, aoStrength: 1, bloom: .06, exposure: 0, autoExposure: 0, adaptSpeed: 1,
     vignette: .35, grain: .4, aberration: .15, letterbox: 0, whiteFade: 0, blackFade: 0,
-    lift: new THREE.Vector3(), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1), saturation: 1, motionBlur: 0,
+    lift: new THREE.Vector3(), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1), saturation: 1, contrast: 0, motionBlur: 0,
   };
   targets = null;
   #uniforms = {}; #passes = {}; #sizes = null; #time = 0; #fresh = true; #vp = new THREE.Matrix4(); #before = new THREE.Matrix4();
@@ -493,7 +494,7 @@ export class Post {
     U.size.value.set(outW, outH);
     draw('final', out, {
       tScene: image, tBloom: level(0).texture, bloom, sharpen: q.sharpen, seed: Math.floor(this.#time * 24), bars: p.letterbox * Math.max(0, .5 - outW / outH / 4.78),
-      vignette: p.vignette, grain: p.grain, aberration: p.aberration, whiteFade: p.whiteFade, blackFade: p.blackFade, saturation: p.saturation, lift: p.lift, gamma: p.gamma, gain: p.gain,
+      vignette: p.vignette, grain: p.grain, aberration: p.aberration, whiteFade: p.whiteFade, blackFade: p.blackFade, saturation: p.saturation, contrast: p.contrast, lift: p.lift, gamma: p.gamma, gain: p.gain,
     });
     renderer.autoClear = autoClear;
   }

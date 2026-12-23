@@ -19,7 +19,7 @@ export class Beds {
       const level = new GainNode(c, { gain: 0 }), last = nodes.reduce((a, b) => a.connect(b)), tone = nodes[1];
       e.bus(level, wet);
       let on = false, quiet = 0;
-      return { tone, set: (v, t, tau = .15) => {
+      return { tone, level, set: (v, t, tau = .15) => {
         if (v > 1e-4) quiet = t;
         const need = t - quiet < 6 * tau + .5;
         if (need !== on) { on = need; on ? last.connect(level) : last.disconnect(level); }
@@ -32,6 +32,7 @@ export class Beds {
     this.deep = layer(.25, slowAir, filter('bandpass', 90, .9), filter('lowpass', 400));
     this.skin = layer(.5, midAir, filter('bandpass', 380, 1.2));
     this.wind = layer(.25, fastAir, filter('bandpass', 400, .7));
+    this.wind.level.connect(new GainNode(c, { gain: 8 })).connect(e.urn); // the same wind, in a hollow vessel, sings
     this.edge = layer(.6, fastAir, filter('bandpass', 900, 7)); // the air whistling on an edge of glaze
     this.room = layer(.1, midAir, filter('lowpass', 210));
     this.goldAir = layer(.3, fastAir, filter('highpass', 7000));

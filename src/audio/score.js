@@ -24,7 +24,7 @@ const WHOLE = chord('D2 A2 | D3 F#3 A3 E4 A4');
 
 const JUST = [0, 12, 4, 16, -14, -2, -10, 2, 14, -16, 18, -12]; // cents that make each interval over the root beat-free
 const LEVEL = { por: .15, gold: .15, bow: .042, choir: .05, bell: .12 };
-const BEAT = [1.2, 1.3, .94, 1.2, 1.25, .98, 1.2, 1.35]; // by act
+const BEAT = [1.2, 1.3, .94, 1.2, 1.25, .98, .8, 1.35]; // by act
 
 export class Score {
   act = 0; n = 0; bar = 0; next = 0; chord = NIGHT[0]; held = new Map(); verse = -1; rested = 9; hush = 0; giant = false; // hush: bars of silence left
@@ -52,7 +52,12 @@ export class Score {
   /** Bends a note of the theme to the chord under it: F# becomes F where the night comes back. */
   fit(midi) { const { pcs } = this.chord; return !pcs.has(midi % 12) && pcs.has((midi - 1) % 12) ? midi - 1 : midi; }
 
+  /** The orchestra comes in now, not at the next bar line; the theme from its bar `verse`. */
+  down(verse = 0) { this.n = 0; this.next = this.e.ctx.currentTime + .01; this.hush = 0; this.rested = 9; this.verse = verse - 1; if (this.act === 4) this.bar = 3; }
+
   cue(name) {
+    if (name === 'seam' && this.e.state.act === 6) { this.act = 6; this.down(4); } // the bar line that turns the page may still be to come
+    if (this.act === 6 && !this.hush && (name === 'ring' || name === 'resonance')) { this.chord = WHOLE; this.hush = 6; for (const [inst, m, vel] of [['por', 74, .9], ['por', 86, .4], ['gold', 50, .5], ['gold', 57, .35], ['bell', 38, .4]]) this.note(inst, m, this.e.ctx.currentTime, vel); }
     if (name === 'breach') this.giant = true;
     if (name === 'resonance' || name === 'whiteout') { this.hush = 6; this.verse = -1; this.chord = WHOLE; this.hold(this.e.ctx.currentTime, name === 'resonance' ? [['bow', WHOLE.high, .5]] : [], 3, 5); }
   }
@@ -88,7 +93,7 @@ export class Score {
       const t = this.next, b = this.n++ % 3;
       if (!b) this.open(t, s);
       if (!this.hush) this['act' + this.act]?.(t, b, s, this.len);
-      this.next += this.len = BEAT[this.act] * (1 + .025 * Math.sin(this.n * .7)) * (this.act === 5 ? 1 - .12 * s.mend : 1);
+      this.next += this.len = BEAT[this.act] * (1 + .025 * Math.sin(this.n * .7)) * (this.act === 5 ? 1 - .12 * s.mend : this.act === 1 && s.lift ? .55 : 1);
     }
   }
 
@@ -121,7 +126,8 @@ export class Score {
   }
 
   /** The swallow is in pieces and so is its tune: every five bars it starts again, and more of it is found. */
-  act1(t, b, { mend }) {
+  act1(t, b, { mend, lift }) {
+    if (lift) return this.crossing(t, b, lift);
     const bar = this.bar % 5, found = Math.ceil(mend * 7), day = mend > .93;
     if (!b && !bar) {
       if (day) this.chord = WHOLE; else if (this.bar) this.walk(NIGHT); else this.chord = NIGHT[0];
@@ -135,6 +141,18 @@ export class Score {
       this.note('por', m, t + (R() < .3 ? .5 : 0) * this.len, .16 + .25 * R());
       if (R() < .35) this.note('por', m - 12, t + 1.5 * this.len, .12);
     }
+  }
+
+  /** Over the sea: the tune it was given back, fuller from bar to bar; beyond the wreck, everybody (k > 1). */
+  crossing(t, b, k) {
+    const all = k > 1, u = Math.min(1, k);
+    if (!b) {
+      if (this.verse < 0) this.verse = 0;
+      this.chord = DAY[this.verse]; const { high } = this.chord;
+      this.hold(t, [['bow', high, .15 + .65 * u], ['choir', u > .3 ? high.slice(0, 3) : [], .9 * u]], .8, 1.2); this.bell(t, .15 + .75 * u);
+    }
+    this.ripple(t, b, 'gold', 0, 86, .5 + .5 * u, .12 + .5 * u, u > .5 ? 4 : 2);
+    this.sing(t, b, all ? [['por', 0, 1], ['por', 1, .5], ['bow', 1, 1], ['choir', 0, 1.3], ['gold', 0, .8]] : [['por', 0, .4 + .5 * u], ['gold', 0, .5 * u], ['bow', 0, 1.3 * u], ['por', 1, .5 * u]]);
   }
 
   act2(t, b, { mend }) {
@@ -166,7 +184,7 @@ export class Score {
   }
 
   /** Flight: the fixed stars. */
-  act4(t, b, { mend }) {
+  act4(t, b, { mend }) { // out of the sea (giant) all three voices at once
     if (!b && this.bar % 2 === 0) {
       const k = STARS.indexOf(this.chord);
       this.chord = STARS[k < 0 ? 0 : k === 7 && R() < .4 ? 4 : (k + 1) % 8];
@@ -175,7 +193,7 @@ export class Score {
     }
     // the theme at half speed, its first phrase only, passed from one voice to another
     const at = this.bar - 4, turn = Math.floor(at / 14), voice = [['bow', 1], ['choir', .9], ['por', .5]][Math.max(0, turn) % 3];
-    if (at >= 0 && at % 14 < 8) for (const [m, beat, len] of SONG.slice(0, 8)) if (Math.floor(beat * 2) === at % 14 * 3 + b) this.note(voice[0], this.fit(m), t, voice[1], len * 2 * this.len * .97);
+    if (at >= 0 && at % 14 < 8) for (const [m, beat, len] of SONG.slice(0, 8)) if (Math.floor(beat * 2) === at % 14 * 3 + b) for (const [inst, vel] of this.giant ? [['bow', 1.6], ['choir', 2], ['por', .9]] : [voice]) this.note(inst, this.fit(m), t, vel, len * 2 * this.len * .97);
     if (!b) this.stars = [[69, 74, 76], [69, 76, 74], [74, 69, 81], [69, 0, 74], [76, 74, 0], [69, 74, 0]][R() * 6 | 0];
     if (this.stars?.[b]) this.note('gold', this.fit(this.stars[b]), t + (b === 1 ? .5 : 0) * this.len, .2 + .1 * R());
     if (R() < .22) this.note('por', Math.round(this.near(88)), t + .5 * this.len * (R() < .5), .2);
@@ -198,12 +216,10 @@ export class Score {
     if (on(.65)) this.ripple(t, b, 'gold', 74, 98, mend, .16 * on(.65), 4);
   }
 
-  /** The page: once, alone, and this time with its last note. */
+  /** The page: the end of the tune, alone. It stops before its last note and asks for it until a finger gives it: see cue(). */
   act6(t, b) {
-    if (this.bar === 2 && !b) this.verse = 0;
-    if (this.verse >= 0 && !b) { this.chord = DAY[this.verse]; if (this.verse % 4 === 0) this.bell(t, .22, 12); }
-    this.sing(t, b, [['por', 0, .5]]);
-    if (this.bar === 10 && !b) { this.chord = WHOLE; for (const [inst, m, vel] of [['por', 74, .5], ['gold', 50, .3], ['gold', 57, .2], ['bell', 38, .25]]) this.note(inst, m, t, vel); this.hush = Infinity; }
+    if (b) return this.sing(t, b, [['por', 0, .5]]);
+    if (this.verse >= 0) { this.chord = DAY[this.verse]; if (this.verse === 4) this.bell(t, .22, 12); this.sing(t, b, [['por', 0, .5]]); } else if (this.asked = (this.asked ?? 0) + 1, this.asked > 1 && this.asked % 2 === 1) this.note('por', 73, t, .28);
   }
 
   /** Afterwards, for as long as one stays: the whole tune now and then, and long rests. Break something and it stops short, the night harmonies come back; it starts again once all is mended. */

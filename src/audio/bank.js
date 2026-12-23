@@ -202,6 +202,12 @@ const recipes = {
     }
     return o;
   },
+  * stroke(sr, i, r) { // one beat of the wings: down, long and dark, then the light way back up
+    const o = buf(sr, .5, 2);
+    for (const c of o) { breath(c, sr, .004, .3, u => 640 - 360 * u, .8, u => hump(u ** .55), r); breath(c, sr, .3, .17, u => 420 + 420 * u, .9, u => .3 * hump(u), r); }
+    strike(o[i & 1], sr, .06, .035, plate(r, among(r, 2600, 4600), 5, .1));
+    return o;
+  },
   * petal(sr, i, r) {
     const [o] = buf(sr, .5), f = between(r, 1500, 2100);
     breath(o, sr, 0, .3, u => f * (1 + 1.6 * u), 1.3, u => hump(u ** .7), r);
@@ -214,6 +220,9 @@ const recipes = {
       glide(o, sr, t, .7, u => f * (1 + .75 * Math.exp(-14 * u)), u => g * (1 - Math.exp(-u * 55)) * Math.exp(-7 * u));
       glide(o, sr, t, .4, u => 2.7 * f * (1 + .5 * Math.exp(-14 * u)), u => .22 * g * (1 - Math.exp(-u * 40)) * Math.exp(-8 * u));
       hiss(o, sr, t, .35 * g, 40, 190, .16, r);
+      glide(o, sr, t, .32, u => 5.4 * f * (1 + .35 * Math.exp(-16 * u)), u => .8 * g * (1 - Math.exp(-u * 45)) * Math.exp(-6 * u)); // what a phone can play of it
+      glide(o, sr, t, .24, u => 8.1 * f * (1 + .3 * Math.exp(-16 * u)), u => .45 * g * (1 - Math.exp(-u * 40)) * Math.exp(-7 * u));
+      hiss(o, sr, t, .3 * g, 250, 900, .06, r);
     }
     return [o];
   },
@@ -233,11 +242,11 @@ const recipes = {
     const o = buf(sr, 12, 2);
     for (const c of o) {
       const w = drift(r, 40), v = drift(r, 90);
-      glide(c, sr, 0, 6, u => 25 + 36 * Math.exp(-5 * u), u => 1.5 * (1 - Math.exp(-u * 60)) * Math.exp(-4 * u)); yield;
+      glide(c, sr, 0, 6, u => 25 + 36 * Math.exp(-5 * u), u => .6 * (1 - Math.exp(-u * 60)) * Math.exp(-4 * u)); yield;
       glide(c, sr, .02, 4, u => 49 + 58 * Math.exp(-6 * u), u => .5 * (1 - Math.exp(-u * 60)) * Math.exp(-4.5 * u));
       yield;
-      breath(c, sr, 0, 7, u => 60 + 150 * Math.exp(-5 * u), .8, u => 5 * (1 - Math.exp(-u * 70)) * Math.exp(-5 * u) * (.7 + .6 * v(u)), r); yield;
-      breath(c, sr, .04, 6, u => 330 + 900 * Math.exp(-7 * u), .7, u => 1.7 * (1 - Math.exp(-u * 60)) * Math.exp(-6 * u) * (.6 + .7 * v(u)), r); yield;
+      breath(c, sr, 0, 7, u => 60 + 150 * Math.exp(-5 * u), .8, u => 3 * (1 - Math.exp(-u * 70)) * Math.exp(-5 * u) * (.7 + .6 * v(u)), r); yield;
+      breath(c, sr, .04, 6, u => 330 + 900 * Math.exp(-7 * u), .7, u => 3 * (1 - Math.exp(-u * 400)) * Math.exp(-6 * u) * (.6 + .7 * v(u)), r); yield;
       breath(c, sr, .3, 11.5, u => 420 - 200 * u + 160 * w(u), 1.1, u => 1.1 * Math.min(1, u * 9) * (1 - u) ** 1.7 * (.25 + w(u) ** 2), r); yield; // sheets of lacquer sliding off its back
       breath(c, sr, .5, 9, u => 1700 - 700 * u, .8, u => .16 * Math.min(1, u * 8) * (1 - u) ** 2 * v(u), r); yield;
     }
@@ -378,7 +387,7 @@ const recipes = {
 export const ORDER = [
   ['tick', 6, 1], ['stone', 3, 1], ['crack', 4, 1], ['dry', 1, 1], ['slab', 2, 1], ['clink', 15, 1], ['spill', 9, 1], ['knock', 4, 1], ['hall', 1, 1], ['air', 1, 1], ['ring', 2, 1],
   ['plop', 5, 2], ['glug', 3, 2], ['por', 7, 1], ['bell', 1, 2], ['bow', 4, 2], ['lock', 6, 1], ['cloud', 9, 1], ['seam', 4, 1], ['drip', 4, 1], ['flow', 1, 1],
-  ['wing', 4, 1], ['heart', 1, 2], ['petal', 4, 1], ['gold', 7, 1], ['choir', 5, 2], ['swell', 2, 2], ['breach', 1, 2], ['blow', 2, 2], ['whale', 1, 2],
+  ['wing', 4, 1], ['stroke', 3, 1], ['heart', 1, 2], ['petal', 4, 1], ['gold', 7, 1], ['choir', 5, 2], ['swell', 2, 2], ['breach', 1, 2], ['blow', 2, 2], ['whale', 1, 2],
   ['moon', 1, 2], ['moonlock', 2, 2], ['whiteout', 1, 2],
 ];
 

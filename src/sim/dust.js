@@ -62,7 +62,7 @@ void main(){
   int id = n < uCount.x ? n : n - uCount.x + uCount.z; ivec2 t = ivec2(id % ${side}, id/${side}); vId = uint(id); vec4 P = texelFetch(uP, t, 0), K = texelFetch(uK, t, 0); if(P.w >= K.z) return;
   float x = P.w/K.z, size = K.x*smoothstep(0., .06, x)*smoothstep(1., .6, x), light = 1.;
   if(id < uCount.z) size *= min(float(uCount.x - id)/(.15*float(uCount.z)), 1.)*smoothstep(1., .8, distance(P.xyz, uVolume.xyz)/uVolume.w);
-  bool water = K.y < 0., mist = water && K.w > .35; if(mist) size *= 2. + 4.*x;
+  bool water = K.y < 0., mist = water && K.w > .35; if(mist) size *= 5. + 13.*x;
   vec3 p = P.xyz, eye = uEye; if(sea){ if(p.y < size || eye.y <= 0.) return; p.y = -p.y; eye.y = -eye.y; }
   vec3 q = (viewMatrix*vec4(p, 1.)).xyz; float z = -q.z; if(size <= 0. || z < uLens.x*.04) return; vec4 clip = projectionMatrix*vec4(q, 1.); float zoom = projectionMatrix[1][1]*uRes.y*.5/z;
   vec4 V = texelFetch(uV, t, 0); float y = 6.2831853*h1(vId*3u + 1u) + V.w*.37, l = 2.*h1(vId*3u + 2u) - 1.; vec3 A = vec3(sqrt(1. - l*l)*vec2(cos(y), sin(y)), l).xzy, E = normalize(cross(A, abs(A.y) < .8 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), N = cos(V.w)*E + sin(V.w)*cross(A, E);
@@ -70,10 +70,10 @@ void main(){
   vec3 B = cross(N, A); mat3 W = mat3(viewMatrix); if(sea) W = W*mat3(1., 0., 0., 0., -1., 0., 0., 0., 1.); float s = size*.5*zoom; vec2 du = (W*A).xy*s, dv = (W*B).xy*s*.78; float det = du.x*dv.y - du.y*dv.x, big = max(length(du), length(dv)), area = abs(det)*.83; /* area/pi of the leaf */
   /* thin lens; the disc keeps the energy of the leaf */
   float blur = min(uLens.y*abs(z - uLens.x)/z, uLens.z), R = sqrt(blur*blur + area + .3), disc = water ? 1. : max(smoothstep(.3, 1.1, blur/big), smoothstep(2.4, 1.5, big)), rad = mix(big*1.15 + blur, R, disc)*1.06 + 1.3;
-  float keep = min(uLens.w/(4.*rad*rad), 1.); light *= clamp((1.25*keep - K.w)/(.25*keep), 0., 1.)/sqrt(keep); if(light <= 0.) return; /* too many big discs: draw fewer, brighter ones */
+  float keep = min(uLens.w*(mist ? (uDetail > .9 ? 40. : 10.) : 1.)/(4.*rad*rad), 1.); /* mist is made of large puffs, or it is not mist */ light *= clamp((1.25*keep - K.w)/(.25*keep), 0., 1.)/sqrt(keep); if(light <= 0.) return; /* too many big discs: draw fewer, brighter ones */
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1)*2. - 1.; vQ = c*rad; det = (det < 0. ? -1. : 1.)*max(abs(det), .03*big*big); vL = vec2(vQ.x*dv.y - vQ.y*dv.x, vQ.y*du.x - vQ.x*du.y)/det;
   /* at night a speck hardly hides what is behind it (gold powder, not dirt); in a white room it must, or it is lost */
-  float veil = mix(.25, 1., max(smoothstep(2., 8., big), smoothstep(.12, .4, uHorizon.g))); vec3 col = water ? (uMoonCol*.16 + uGlow*1.1 + uHorizon*2.2)*light : min(glint(normalize(N + (A*c.x + B*c.y)*.13*(1. - disc)), normalize(eye - P.xyz), P.xyz) + molten(K.y*exp(-P.w*2.2))*3., vec3(90.))*light; vC = vec4(undim(fogged(col, p)) - fogged(vec3(0.), p)*(1. - veil), veil)*(mist ? .32*(1. - x) : 1.); /* drawn after the samples are resolved */
+  float veil = mix(.25, 1., max(smoothstep(2., 8., big), smoothstep(.12, .4, uHorizon.g))); vec3 col = water ? (uMoonCol*.16 + uGlow*1.1 + uHorizon*2.2)*light : min(glint(normalize(N + (A*c.x + B*c.y)*.13*(1. - disc)), normalize(eye - P.xyz), P.xyz) + molten(K.y*exp(-P.w*min(2.2, 5./K.z)))*3., vec3(90.))*light; vC = vec4(undim(fogged(col, p)) - fogged(vec3(0.), p)*(1. - veil), veil)*(mist ? .16*(1. - x) : 1.); /* drawn after the samples are resolved */
   vZ = vec2(z, z*.012 + size*3.); if(sea){ vZ = vec2(z*uEye.y/(uEye.y + P.y), -1.); vC *= fresnel(vec3(.055), normalize(uEye - p).y).x; }
   vShape = vec4(R, blur, water ? 2. : disc, area/(R*R)); gl_Position = clip; gl_Position.xy += vQ/uRes*2.*clip.w; gl_Position.z = 0.;
 }`;

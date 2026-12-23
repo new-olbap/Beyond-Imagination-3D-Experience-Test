@@ -1,4 +1,4 @@
-const TAP = .24; // seconds: shorter is a blow, longer is a hold
+const TAP = .3; // seconds of the story, which runs a quarter faster than the finger: shorter is a blow, longer is a hold
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
 /** One hand, whatever it is made of: mouse, finger, pen or keyboard. x, y in -1..1; `lift` keeps the gold visible above a finger. */

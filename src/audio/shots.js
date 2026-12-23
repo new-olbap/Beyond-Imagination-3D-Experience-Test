@@ -47,17 +47,30 @@ export const SHOTS = {
     },
   },
   ring: { uses: ['ring'], gain: .11, reach: 2, wet: .45, hrtf: true, fire: (s, e) => s.tone('ring', e.score.near(92 - 16 * s.size)) },
-  chirp: { uses: [], gain: .09, reach: 5, wet: .35, hrtf: true, fire: (s, e) => s.add(twitter(e.ctx), { rate: lower(s, .7) }) },
+  chirp: { uses: [], gain: .09, reach: 5, wet: .35, hrtf: true, fire: (s, e) => s.count ? s.add(whistle(e.ctx)) : s.add(twitter(e.ctx), { rate: lower(s, .7) }) },
   wing: { uses: ['wing'], gain: .13, reach: 2.5, wet: .2, world: true, hrtf: true, dark: 5200, fire: s => s.add('wing', { rate: lower(s, 1) }) },
+  stroke: { uses: ['stroke'], gain: .5, reach: 2.5, wet: .2, world: true, hrtf: true, dark: 5200, fire: (s, e) => s.add('stroke', { rate: lower(s, 1) }).connect(e.urn) },
+  mouth: { // the rim of the vessel goes by. In (size 1): the music stays outside and the vessel says its two notes. Out (size 0): everybody, on the beat
+    uses: ['stroke', 'por'], gain: .35, reach: 8, wet: .6,
+    fire(s, e) {
+      const into = s.size > .5; s.add('stroke', { rate: into ? .35 : .8 }).connect(e.urn);
+      if (into) { e.duck(s.t, .06, .1, 9, .3); s.tone('por', 50, { at: .05, gain: .8 }); s.tone('por', 57, { at: .22, gain: .6 }); } else { e.duck(s.t, 1, .01, 0, .04); e.score.down(4); }
+    },
+  },
+  hush: { uses: [], gain: 0, reach: 1, wet: 0, fire: (s, e) => e.duck(s.t, 0, .15, 8 * s.size, .3) }, // the music holds its breath, eight seconds at most
+  under: { uses: [], gain: 0, reach: 1, wet: 0, fire(s, e) { SHOTS.hush.fire(s, e); e.fx.frequency.setTargetAtTime(320, s.t, .09); e.fx.frequency.setTargetAtTime(20700, s.t + 8 * s.size, .3); } }, // … and the ear goes under water until something breaks the surface
   bloom: {
     uses: ['petal', 'lock', 'cloud'], crowd: 'cloud', gain: .06, reach: 2, wet: .7,
     fire(s, e) { s.add('petal', { rate: lower(s, .8) }); if (R() < .6) s.tone('lock', e.score.near(104 - 14 * s.size), { at: .12, gain: .3 }); },
   },
-  heart: { uses: ['heart'], gain: .46, reach: 20, wet: .25, dark: 900, fire: s => s.add('heart', { rate: lower(s, .8) }) },
+  heart: { uses: ['heart'], gain: .8, reach: 20, wet: .25, dark: 1600, fire: s => s.add('heart', { rate: lower(s, .8) }) },
   swell: { uses: ['swell'], gain: .33, reach: 60, wet: .3, world: true, dark: 1800, fire: s => s.add('swell', { rate: lower(s, .8) }) },
   breach: {
-    uses: ['breach'], gain: 1.7, reach: 120, wet: .4, world: true, dark: 7000,
-    fire(s, e) { s.add('breach', { rate: lower(s, .5) }); e.duck(s.t, .4, .3, 1.5, 6); },
+    uses: ['breach', 'slab', 'spill'], gain: 1.7, reach: 120, wet: .4, world: true, dark: 7000,
+    fire(s, e) {
+      s.add('breach', { rate: lower(s, .5) }); s.add('slab', { rate: .55, gain: .6 }); s.add('spill', { i: 8, rate: .45, gain: .5, at: .1 });
+      e.duck(s.t, .85, .01, .6, 1.5); e.fx.frequency.cancelScheduledValues(s.t); e.fx.frequency.setTargetAtTime(20700, s.t, .01);
+    },
   },
   blow: { uses: ['blow'], gain: .43, reach: 70, wet: .5, world: true, dark: 9000, fire: s => s.add('blow', { rate: lower(s, .8) }) },
   song: { uses: ['whale'], gain: .22, reach: 120, wet: 1, hrtf: true, dark: 5000, fire: sing },
@@ -81,7 +94,7 @@ export const SHOTS = {
   whiteout: {
     uses: ['whiteout'], gain: .34, reach: 1e4, wet: .3, dark: 9000,
     fire(s, e) {
-      s.add('whiteout'); e.duck(s.t, 0, 3.4, 2.4, 2);
+      s.add('whiteout', { rate: 2 }); e.duck(s.t, 0, 1.5, .1, .4); // loudest with the white, and gone before the last tune begins
       for (const o of [...e.strips, ...e.heads]) if (o !== s && o.until > s.t) { o.pos = null; o.fade(s.t + .4, .9); } // whatever still rings goes with it
     },
   },
@@ -110,6 +123,16 @@ function twitter(ctx) {
   const b = ctx.createBuffer(1, o.length, sr);
   b.copyToChannel(o, 0);
   return b;
+}
+
+/** The first three notes of the theme, A E D, as a swallow says them. */
+function whistle(ctx) {
+  const sr = ctx.sampleRate, o = new Float32Array(sr * 1.1), b = ctx.createBuffer(1, o.length, sr);
+  for (const [t, d, f] of [[.005, .3, 1760], [.345, .13, 2637], [.485, .36, 2349]]) {
+    const p = u => f * (1 + .06 * Math.exp(-u * 12) + .006 * Math.sin(u * d * 190)), a = u => .5 * Math.sin(Math.PI * u ** .55) ** 1.4;
+    glide(o, sr, t, d, p, a); glide(o, sr, t, d, u => 2 * p(u), u => .13 * a(u));
+  }
+  b.copyToChannel(o, 0); return b;
 }
 
 /** A humpback phrase: moan, cry, answer. It glides between notes of the present harmony, through a throat of slow resonances. */

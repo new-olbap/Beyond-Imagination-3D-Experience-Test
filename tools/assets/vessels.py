@@ -34,5 +34,9 @@ def lathe(pts, h, cell):
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(__file__), '../../assets')
     for i, (name, p) in enumerate(PROFILES.items()):
+        if sys.argv[1:] and name not in sys.argv[1:]: continue
         d = lathe(p, 1, .022); e = d['V'][d['F']]; assert (np.einsum('ij,ij->i', np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), d['N'][d['F'][:, 0]]) >= -1e-9).all()
-        k = int(np.argmax(np.linalg.norm(d['V'][:, [0, 2]], axis=1))); print(build(d, f'{out}/{name}.bin', .055, .028, .0028, 11 + i, [(d['V'][k], .5)], rings=2, wrap=.55))
+        k = int(np.argmax(np.linalg.norm(d['V'][:, [0, 2]], axis=1))); hits, area = [(d['V'][k], .5)], .055
+        if name == 'moonjar':  # struck on both sides of the way the swallow takes through it (src/actors/vessels.js): splinters there, large plates elsewhere
+            hits = [(np.array([.008, .25, -.404]), .34), (np.array([-.009, .77, .438]), .34)]; area = lambda p: .006 + .044 * min(min(np.linalg.norm(p - h[0]) for h in hits) / .5, 1) ** 1.5
+        print(build(d, f'{out}/{name}.bin', area, .028, .0028, 11 + i, hits, rings=2, wrap=.55))

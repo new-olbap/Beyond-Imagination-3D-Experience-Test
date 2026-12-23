@@ -12,7 +12,7 @@ export class Swallow {
   constructor(world) {
     const a = world.assets.swallow, rig = createSwallowRig(a.meta.rig); this.w = world;
     this.rig = { pose: rig.pose, params: {}, T: new Float32Array(rig.count * 3), Q: new Float32Array(rig.count * 4) };
-    this.set = world.wire(new ShardSet(a, { mode: PAINT.VERTEX, paint: true, rig: this.rig, seed: 3, seamWidth: .036, seamHeight: .014, ceramic: { uThin: { value: .5 } } }), .02); this.object = this.set.object;     this.p = this.set.root.p; this.q = this.set.root.q; this.v = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0); this.air = new Follow(0); this.head = new Follow(0, 0); this.t = 0; this.idle = {}; this.flight = {};
+    this.set = world.wire(new ShardSet(a, { mode: PAINT.VERTEX, paint: true, rig: this.rig, seed: 3, seamWidth: .036, seamHeight: .014, ceramic: { uThin: { value: 1.2 } } }), .02, .3); this.object = this.set.object;     this.p = this.set.root.p; this.q = this.set.root.q; this.v = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0); this.air = new Follow(0); this.head = new Follow(0, 0); this.t = 0; this.idle = {}; this.flight = {};
     this.flying = false; this.speed = 12; this.goal = null; this.shiver = 0; this.crouch = 0; this.eyes = null; this.set.home();
     const { C, n } = this.set, d = i => Math.hypot(C[i * 3], C[i * 3 + 1] - .055, C[i * 3 + 2] - .025); this.brow = 0; for (let i = 1; i < n; i++) if (d(i) < d(this.brow)) this.brow = i; // between the eyes
   }
@@ -47,7 +47,7 @@ export class Swallow {
   chirp(o) { this.w.hear('chirp', this.p, { size: .3, ...o }); }
 
   update(dt, now, pull, real) {
-    const s = this.set; this.t += dt;
+    const s = this.set; this.t += dt * (this.flying && this.t * 1.25 % 1.18 > .58 ? clamp(1 + this.v.y * .45, .35, 2.5) : 1);
     if (this.plan) for (let i = 0; i < s.n; i++) { const g = this.plan[i]; s.tide(i, g.x, g.z, g.q, dt, 1.9); }
     if (s.mended === 1) this.#live(dt, now); s.pull = pull; s.update(dt, now);
   }
@@ -57,18 +57,21 @@ export class Swallow {
     if (this.flying && this.goal && dt > 0) {
       // steer like a bird: turn by banking, never sideways
       const g = at(this.goal, now), top = at(this.speed, now); A.copy(g).sub(p); const D = A.length(); A.multiplyScalar(Math.min(top, D * 2.4) / Math.max(D, 1e-4)).sub(v).multiplyScalar(3.2); const lim = 9 + top * 1.6; if (A.length() > lim) A.setLength(lim);
+      const { whale, vessels } = this.w, need = vessels.dodge(p, v, .55, Y).length(), have = need ? A.dot(Y) / need : 0; if (have < need) A.addScaledVector(Y, Math.min(need, 70) / need - have / need);
       v.addScaledVector(A, dt); p.addScaledVector(v, dt); if (p.y < .035) { p.y = .035; v.y = Math.abs(v.y) * .3; }
-      const { whale } = this.w; if (whale?.solid) whale.hull.glance(p, v, 2);
+      vessels.clear(p, .25, v); if (whale?.solid) whale.hull.glance(p, v, 2);
     }
     const fast = this.flying ? smooth(.2, 2.5, speed) : 0; air.to([this.flying ? 1 : 0], this.flying ? .32 : .5, dt); const k = clamp(air.x[0]);
     if (this.flying) { // heading along the velocity, body rolled into the turn
-      Z.copy(v); if (speed < .4) Z.set(0, 0, 1).applyQuaternion(Q); Z.normalize(); A.setY(0).multiplyScalar(.10 * fast); this.up.lerp(Y.copy(UP).add(A), 1 - Math.exp(-dt * 6)); X.crossVectors(this.up, Z).normalize(); Y.crossVectors(Z, X); Q.slerp(q.setFromRotationMatrix(M.makeBasis(X, Y, Z)), 1 - Math.exp(-dt * (6 + 8 * fast)));
+      Z.copy(v); if (speed < .4) Z.set(0, 0, 1).applyQuaternion(Q); Z.normalize(); A.setY(0).multiplyScalar(.25 * fast); this.up.lerp(Y.copy(UP).add(A), 1 - Math.exp(-dt * 6)); X.crossVectors(this.up, Z).normalize(); Y.crossVectors(Z, X); Q.slerp(q.setFromRotationMatrix(M.makeBasis(X, Y, Z)), 1 - Math.exp(-dt * (6 + 8 * fast)));
     } else Q.slerp(q.setFromAxisAngle(UP, this.yaw), 1 - Math.exp(-dt * 5));
     swallowIdle(now, 1, this.idle); swallowFlight(this.t, 1.25, this.flight); const o = rig.params; for (const c in this.flight) o[c] = mix(this.idle[c] ?? 0, this.flight[c], k); for (const c in this.idle) if (!(c in this.flight)) o[c] = this.idle[c] * (1 - k);
+    if (k > 0) { const bank = Math.atan2(this.up.x * -Z.z + this.up.z * Z.x, this.up.y) * k, tight = smooth(.25, 1.1, Math.abs(bank)); o.tailSpread = Math.max(o.tailSpread ?? 0, tight); o.headRoll = (o.headRoll ?? 0) - clamp(bank * .8, -.5, .5); } // in a turn the tail opens, and the head stays level
     // the shake that settles the plumage, the crouch before the jump, and a look at whoever is there
     this.shiver = Math.max(0, this.shiver - dt); const sh = smooth(0, .35, this.shiver) * (1 - k); o.ruffle = Math.max(o.ruffle ?? 0, sh); o.headRoll = (o.headRoll ?? 0) + Math.sin(now * 61) * .22 * sh; o.open = Math.max(o.open ?? 0, sh * (.10 + .05 * Math.sin(now * 53))); o.crouch = Math.max(o.crouch ?? 0, this.crouch * (1 - k));
     if (this.eyes) { A.copy(at(this.eyes, now)).sub(p).applyQuaternion(q.copy(Q).conjugate()); const yaw = clamp(Math.atan2(A.x, A.z), -1.5, 1.5), pitch = clamp(Math.atan2(A.y - .1, Math.hypot(A.x, A.z)), -.6, .6); this.head.to([yaw, pitch], .28, dt); o.headYaw = mix(o.headYaw ?? 0, this.head.x[0], .92); o.headPitch = mix(o.headPitch ?? 0, this.head.x[1], .8); } else this.head.set(o.headYaw ?? 0, o.headPitch ?? 0);
-    const f = this.flight.flap ?? 0; if (this.flying && f < 0 && this.lastFlap >= 0 && this.w.rig.focus < 20) this.w.hear('wing', p, { size: .08, gain: .35 / Math.max(1, this.w.rig.focus / 2) }); this.lastFlap = f;
+    if (this.flying && p.y < .22 && dt > 0) for (const s of [-1, 1]) { const a = this.flight.flap ?? 0; A.set(s * Math.cos(a), Math.sin(a), 0).multiplyScalar(.15).applyQuaternion(Q).add(p); if (A.y < .03) { this.w.dust.emit({ x: A.x, y: .004, z: A.z, vx: v.x * .35, vy: .5, vz: v.z * .35, n: 384 * dt, spread: .012, speed: .35, size: .0022, life: .4, heat: -1 }); this.w.sea.pour(A.x, A.z, .03, 3 * dt, v.x * .1, v.z * .1); } }
+    const f = this.flight.flap ?? 0; if (this.flying && f < 0 && this.lastFlap >= 0 && this.w.rig.focus < 20) this.w.hear('stroke', p, { size: .08, gain: .35 / Math.max(1, this.w.rig.focus / 2) }); this.lastFlap = f;
   }
   dispose() { this.set.dispose(); }
 }

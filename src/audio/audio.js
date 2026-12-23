@@ -75,7 +75,7 @@ class Strip {
 
 /** All the sound of the piece. Nothing exists before unlock() unless a context is given. */
 export class AudioEngine {
-  state = { act: 0, mend: 0, tension: 0, flow: 0, speed: 0, sea: 0, moon: 0, timeScale: 1, night: 0 };
+  state = { act: 0, mend: 0, tension: 0, flow: 0, speed: 0, sea: 0, moon: 0, timeScale: 1, night: 0, inside: 0, lift: 0 };
   ear = { pos: [0, 0, 0], fwd: [0, 0, -1], up: [0, 1, 0], right: [1, 0, 0] };
   bank = {}; slow = 1; rain = [];
   #muted = false; #late = []; #bins = new Map(); #last = {}; #ready; #tock = 0;
@@ -85,6 +85,7 @@ export class AudioEngine {
   async unlock() {
     try {
       if (!this.ctx) {
+        this.#session(); // an iPhone on silent plays films, and this page
         this.#open(new AudioContext({ sampleRate: 48000 }));
         document.addEventListener('visibilitychange', () => document.hidden ? this.ctx.suspend() : this.ctx.resume());
       }
@@ -93,7 +94,8 @@ export class AudioEngine {
     } catch (e) { console.warn('No sound:', e); }
   }
 
-  setMuted(on) { this.#muted = on; this.#level(); }
+  setMuted(on) { this.#muted = on; if (this.ctx) this.#session(); this.#level(); }
+  #session() { if (globalThis.navigator?.audioSession) navigator.audioSession.type = this.#muted ? 'ambient' : 'playback'; } // muted, it leaves the visitor their own music
   #level() { this.out?.gain.setTargetAtTime(this.#muted ? 0 : 1, this.ctx.currentTime, .04); }
 
   setListener(pos, fwd, up) {
@@ -118,6 +120,13 @@ export class AudioEngine {
     this.fx = new BiquadFilterNode(c, { type: 'lowpass', frequency: 20000, Q: -3 }); // time slowing down also muffles
     this.fx.connect(mix);
     this.verb = new BiquadFilterNode(c, { type: 'highpass', frequency: 130, Q: -3 }); // a hall this long turns lows into mud
+    // a hollow vessel: two closed loops of air, D and A. Only breath may enter: a tuned sound on its own note would come out forty times louder
+    this.urn = new GainNode(c, { gain: 0 });
+    for (const [f, pan] of [[146.83, -.4], [220.25, .4]]) {
+      const loop = new DelayNode(c, { delayTime: 1 / f - 7.5e-5, maxDelayTime: .02 }), out = new StereoPannerNode(c, { pan });
+      this.urn.connect(loop).connect(new BiquadFilterNode(c, { type: 'lowpass', frequency: 3000, Q: -3 })).connect(new GainNode(c, { gain: 10 ** (-3 / f / 2.4) })).connect(loop); // 2.4 s to die away
+      loop.connect(out).connect(mix); out.connect(new GainNode(c, { gain: .4 })).connect(this.verb);
+    }
     this.rooms = [['dry', 1, DRY], ['hall', 4, HALL]].map(([name, parts, gain]) => {
       const send = new GainNode(c, { gain: 0 }), sum = new GainNode(c, { gain });
       this.verb.connect(send); sum.connect(mix);
@@ -237,7 +246,8 @@ export class AudioEngine {
     if (now < this.#tock) return;
     this.#tock = now + .045;
     for (const h of [...this.heads, ...this.strips]) if (h.until < now - .1) h.plug(false); else if (h.pos && h.t < now && (h.hrtf || h.until - h.t > 2.5)) h.place(now, .06);
-    const { night } = this.state;
+    const { night, inside } = this.state;
+    this.urn.gain.setTargetAtTime(.13 * inside, now, .04);
     this.rooms.forEach(({ send, name }) => send.gain.setTargetAtTime(name === 'hall' ? night : 1 - night, now, .8));
     if (!this.beds) return;
     this.score.update(now, this.state);

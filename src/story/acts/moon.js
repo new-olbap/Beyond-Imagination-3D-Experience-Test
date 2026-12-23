@@ -17,8 +17,8 @@ export class MoonAct {
   }
 
   update(dt, now) {
-    const { w } = this, { whale: a, moon: m } = w, k = m.set.locked, given = clamp((k - this.whole) / m.gift.length); w.engine.focus.set(AT.x, AT.y, AT.z + 40, 190); this.k = Math.min(1, k / this.whole); w.sound.moon = this.k; w.sound.mend = m.set.mended; w.sound.tension = this.asked && !this.given ? .8 : 0; m.glow(mix(.55, 1.15, this.k) + (this.gift ? .9 * given : 0), dt);
-    w.light.halo = Math.max(0, m.lume.x - .3); this.pulse *= Math.exp(-dt * 1.5); a.set.mat.main.uniforms.uLume.value.x = this.lamp.to([this.given ? 1.6 * (1 - given) : this.offered ? .9 : 0], 3, dt).x[0] + this.pulse * 1.5; // the light goes from one to the other
+    const { w } = this, { whale: a, moon: m } = w, k = m.set.locked, given = clamp((k - this.whole) / m.gift.length); w.engine.focus.set(AT.x, AT.y, AT.z + 40, 190); this.k = Math.min(1, k / this.whole); w.sound.moon = this.k; w.sound.mend = m.set.mended; w.sound.tension = this.asked && !this.given ? .8 : 0; m.glow(mix(.6, .9, this.k) + (this.gift ? .4 * given : 0), dt);
+    this.pulse *= Math.exp(-dt * 1.5); a.set.mat.main.uniforms.uLume.value.x = this.lamp.to([this.given ? .35 * (1 - given) : 0], 3, dt).x[0] + this.pulse; // black lacquer and gold against the light; when its heart beats one sees what it is made of
     if (this.counting && k !== this.count) { this.count = k; w.ui.update(['count', { k, n: m.set.n }]); }
     if (!this.dived && a.s > 1190) { this.dived = true; w.hear('breach', V(-190, 0, -486), { size: 1 }); w.rig.trauma = .4; }
     if (!this.offered) { if (a.s < UNDER) a.swim(w.ways.journey, 30 + 9 * smooth(1000, 1200, a.s), dt); a.goal.sweep = .12 + .12 * smooth(1090, 1190, a.s); } // it has seen what is missing, and dives
@@ -32,26 +32,26 @@ export class MoonAct {
   tap() { const { w } = this; if (this.asked && !this.given) this.give(w.pick(w.whale.set)?.i); else w.poke(); }
 
   /** One beat of a very large heart: heard, and seen running through the gold. */
-  heart() { this.pulse = 1; const { w } = this, p = w.whale.point(this.chest ??= w.whale.nearest(0, 0, 38), 0, 0, 38, V(0, 0, 0)); w.audio.play('heart', { size: 1 }); w.whale.set.ring(p, 2.2, 46, 9); w.rig.trauma = Math.max(w.rig.trauma, .12); }
+  heart() { this.pulse = 1; const { w } = this, p = w.whale.point(this.chest ??= w.whale.nearest(0, 0, 38), 0, 0, 38, V(0, 0, 0)); w.audio.play('hush', { size: .45 }); w.audio.play('heart', { size: 1 }); w.whale.set.ring(p, 2.2, 46, 9); w.rig.trauma = Math.max(w.rig.trauma, .12); }
 
   /** The gesture that broke the page is now the only gift that helps. */
   give(i) {
-    const { w } = this, { whale: a, moon: m, orchard: o } = w, at = a.set.at(i ?? 0, V(0, 0, 0)); if (i === undefined) at.copy(FACE); this.given = true; w.rig.trauma = .8; w.time(0, 0); w.hear('shatter', at, { size: 1 }); w.hear('crack', at, { size: 1 }); a.set.gravity = 1.6;
+    const { w } = this, { whale: a, moon: m, orchard: o } = w, at = a.set.at(i ?? 0, V(0, 0, 0)); if (i === undefined) at.copy(FACE); this.given = true; w.rig.trauma = .8; w.time(0, 0); w.audio.play('hush', { size: .9 }); w.hear('shatter', at, { size: 1 }); w.hear('crack', at, { size: 1 }); a.set.gravity = 1.6; this.pulse = 1.4; for (let j = 0; j < 40; j++) { const p = a.set.at(j * 47 % a.set.n, V(0, 0, 0)); w.dust.emit({ x: p.x, y: p.y, z: p.z, n: w.tier.dust, spread: 12, speed: 26, size: .9, life: 6, heat: 1 }); } /* for an instant its gold keeps its shape */
     a.set.burst(at.x, at.y, at.z, 26, 260, .8, 0, 1.5, 7); m.offer(a.p); a.eyes.forEach(e => { e.mesh.visible = false; }); a.awake = 0; a.solid = false; for (const t of o.trees) { t.scatter(at); }
   }
 
   *script() {
     const { w } = this, { moon: m, whale: a } = w, far = V(AT.x - 26, 58, AT.z + 520), left = d => () => this.home - a.s < d;
     w.light.go('moon', 7); w.grow(3.2, 3); w.rig.shot({ eye: far, look: V(AT.x - 24, 88, AT.z), fov: 48, fstop: 16, focus: () => FACE, lag: 5 }); yield 2.6; w.ui.caption({ title: 'moon.title', note: 'moon.note', hint: 'moon.hint' });
-    m.call(13); w.canHold = true; yield orAfter(24, () => w.pull.x[0] > .3); this.counting = true; w.rig.shot({ eye: () => far.clone().add(V(Math.sin(this.k * 2.2) * 60, 0, -40 * this.k)), look: () => V(AT.x - 24 * (1 - this.k), 88, AT.z), fov: 48, fstop: 16, focus: () => FACE, lag: 5 }); yield w.mending(() => m.set.locked >= this.whole);
+    m.call(9); w.canHold = true; yield orAfter(24, () => w.pull.x[0] > .3); this.counting = true; w.rig.shot({ eye: () => far.clone().add(V(Math.sin(this.k * 2.2) * 60, 0, -40 * this.k)), look: () => V(AT.x - 24 * (1 - this.k), 88, AT.z), fov: 48, fstop: 16, focus: () => FACE, lag: 5 }); yield w.mending(() => m.set.locked >= this.whole);
     // the count stops short
-    this.counting = false; w.canHold = false; yield .8; w.ui.caption({ title: 'moon.title', note: 'moon.missing' }); w.rig.shot({ eye: V(AT.x - 24, 46, AT.z + 480), look: V(AT.x - 46, 84, AT.z), fov: 48, fstop: 16, focus: () => FACE, lag: 4 }); yield 2.4; yield () => a.s >= UNDER;
+    this.counting = false; w.canHold = false; yield .8; w.ui.caption({ title: 'moon.title', note: 'moon.missing' }); w.audio.play('hush', { size: 1 }); w.rig.shot({ eye: V(AT.x - 24, 46, AT.z + 480), look: V(AT.x - 46, 84, AT.z), fov: 48, fstop: 16, focus: () => FACE, lag: 4, tall: { look: V(AT.x - 66, 84, AT.z) } }); yield 2.4; yield () => a.s >= UNDER;
     // and the answer comes out of the sea
-    this.offered = true; a.s = BELOW; w.hear('swell', a.p, { size: 1 }); yield () => a.s > 160; w.hear('breach', V(-100, 0, -620), { size: 1 }); w.rig.trauma = .7; yield left(230); w.hear('song', a.p, { size: 1, gain: .8 }); yield left(95);
-    w.rig.shot({ eye: V(AT.x, AT.y - 4, AT.z + 376), look: AT.clone(), fov: 41, fstop: 16, focus: () => FACE, lag: 6 }); yield left(1); this.pulse = 1; w.hear('moonlock', AT, { size: 1 }); w.whale.set.ring(a.p, 2, 60, 9); yield 1.4;
-    a.gaze = w.camera.position; this.asked = true; for (let n = 0; n < 6 && !this.given; n++) { this.heart(); yield orAfter(2.9, () => this.given); } if (!this.given) this.give();
+    this.offered = true; a.s = BELOW; w.hear('swell', a.p, { size: 1 }); yield () => a.s > 160; w.ui.clear(); w.hear('breach', V(-100, 0, -620), { size: 1 }); w.audio.score?.down(); w.rig.trauma = .7; yield left(230); w.hear('song', a.p, { size: 1, gain: .8 }); yield left(95);
+    w.rig.shot({ eye: V(AT.x, AT.y - 4, AT.z + 376), look: AT.clone(), fov: 41, ratio: 1.15, fstop: 16, focus: () => FACE, lag: 6 }); yield left(1); this.pulse = 1; w.hear('moonlock', AT, { size: 1 }); w.audio.play('hush', { size: 1 }); w.whale.set.ring(a.p, 2, 60, 9); yield 1.4;
+    a.gaze = w.camera.position; this.asked = true; for (let n = 0; n < 4 && !this.given; n++) { this.heart(); yield orAfter(2.9, () => this.given); } if (!this.given) this.give();
     // silence, then a slow rain of porcelain
-    w.ui.clear(); yield .12; w.time(.07, 0); w.rig.shot({ eye: V(AT.x + 16, AT.y - 10, AT.z + 330), look: AT.clone(), fov: 44, fstop: 16, focus: () => FACE, lag: 7 }); yield 1.6; w.time(.3, 1.2); yield 1.8; w.time(1, 2); yield .8; this.gift = true; w.auto = true; m.take(6.5); w.canHold = true; yield () => m.set.mended === 1;
-    w.auto = false; w.canHold = false; w.hear('resonance', AT, { size: 1 }); w.ui.caption({ title: 'moon.title', note: 'moon.done' }); w.rig.shot({ eye: V(AT.x, AT.y + 2, AT.z + 402), look: AT.clone(), fov: 42, fstop: 16, focus: () => FACE, lag: 6 }); yield 6.5; w.ui.clear(); yield 1;
+    w.ui.clear(); yield .12; w.time(.07, 0); w.rig.shot({ eye: V(AT.x + 16, AT.y - 10, AT.z + 330), look: AT.clone(), fov: 44, ratio: 1.2, fstop: 16, focus: () => FACE, lag: 7 }); yield 1.6; w.time(.3, 1.2); yield 1.8; w.time(1, 2); yield .8; a.set.gravity = 12; /* time is back: what does not belong to the moon falls into the sea */ this.gift = true; w.audio.play('hush', { size: 0 }); w.audio.score?.down(4); w.auto = true; m.take(6.5); w.canHold = true; yield () => m.set.mended === 1;
+    w.auto = false; w.canHold = false; w.hear('resonance', AT, { size: 1 }); w.ui.caption({ title: 'moon.title', note: 'moon.done' }); w.rig.shot({ eye: V(AT.x, AT.y + 2, AT.z + 402), look: AT.clone(), fov: 42, ratio: 1.08, fstop: 16, focus: () => FACE, lag: 6 }); yield 6.5; w.ui.clear(); yield 1;
   }
 }

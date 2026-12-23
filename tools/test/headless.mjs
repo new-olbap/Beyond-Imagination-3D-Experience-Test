@@ -23,8 +23,8 @@ globalThis.AudioContext = class { constructor() { this.sampleRate = 48000; this.
 
 /** A world, a director and a label that remembers what it said. */
 export async function boot({ act = 0, tier = 'performance' } = {}) {
-  const [{ World }, { Director }, { TIERS }] = await Promise.all(['src/story/world.js', 'src/story/director.js', 'src/core/quality.js'].map(p => import(new URL(p, ROOT)))), said = [], say = kind => a => { said.push([+W.real.toFixed(1), director.n, kind, typeof a === 'string' ? a : JSON.stringify(a)]); };
-  const word = (x, w) => ({ x, y: 340, w, h: 40 }), ui = { state: {}, page: say('page'), caption: say('caption'), update: () => {}, say: say('say'), clear() {}, hidePage() {}, theme() {}, idle() {}, drawLabel: () => ({ canvas: canvas(400, 60), rect: { x: 440, y: 330, w: 400, h: 60 }, words: [word(450, 120), word(585, 110), word(710, 120)] }) };
+  const [{ World }, { Director }, { TIERS }] = await Promise.all(['src/story/world.js', 'src/story/director.js', 'src/core/quality.js'].map(p => import(new URL(p, ROOT)))), said = [], text = a => typeof a === 'string' ? a : JSON.stringify(a, (_, v) => v === undefined ? 'undefined' : v), say = kind => a => { said.push([+W.real.toFixed(1), director.n, kind, text(a)]); };
+  const word = (x, w) => ({ x, y: 340, w, h: 40 }), ui = { state: {}, page: say('page'), caption: say('caption'), update: a => { if (/null|undefined/.test(text(a))) say('update')(a); } /* a count is remembered only when it is wrong */, say: say('say'), clear() {}, hidePage() {}, theme() {}, idle() {}, drawLabel: () => ({ canvas: canvas(400, 60), rect: { x: 440, y: 330, w: 400, h: 60 }, words: [word(450, 120), word(585, 110), word(710, 120)] }) };
   const warn = console.warn; console.warn = () => {}; const W = new World(canvas(), ui, TIERS[tier]), director = new Director(W); W.resize(1280, 720); await W.load(); console.warn = warn; director.play(act); W.blind = true; globalThis.__clock = () => W.real; await W.audio.unlock(); return { W, director, said };
 }
 

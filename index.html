@@ -5,10 +5,20 @@
 <title>Please do not touch</title>
 <meta name="claude:search" content="An interactive real-time 3D experience in porcelain, lacquer and gold. It opens as a blank white page with a museum label asking you not to touch it; touch it and the page cracks and shatters, and behind it a swallow, an orchard, a whale and a moon are waiting to be mended. Tap to break, hold to mend, with sound, in English and French. Made with WebGL 2 and three.js.">
 <meta name="description" content="A blank page with a museum label: please do not touch. A real-time 3D piece in porcelain, lacquer and gold, to break and to mend.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Please do not touch">
+<meta property="og:description" content="A blank page with a museum label.">
+<meta property="og:url" content="https://new-olbap.github.io/Beyond-Imagination-3D-Experience-Test/">
+<meta property="og:image" content="https://new-olbap.github.io/Beyond-Imagination-3D-Experience-Test/assets/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A whale made of broken porcelain mended with gold, leaping out of the sea in front of a broken moon.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f1ec">
 <meta name="color-scheme" content="only light">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-180.png">
 <link rel="preload" href="./assets/fonts/ShipporiMincho-Medium.label.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* First paint: the finished page. Everything else is in src/ui/ui.css. */
@@ -18,6 +28,7 @@ body { font-family: Label, "Iowan Old Style", "Palatino Linotype", Georgia, seri
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: 0 }
 .blank #stage { opacity: 0 } /* a WebGL canvas is black until its first frame */
 #label { position: fixed; inset: 0 0 5vh; margin: 0; display: grid; place-content: center; justify-items: center; font-size: clamp(21px, 1.1rem + .5vw, 44px); line-height: 1.5; text-align: center; text-rendering: geometricPrecision; color: #1b1713; pointer-events: none }
+@media (max-aspect-ratio: 4/5) { #label { font-size: min(7vw, 40px) } } /* a phone: as wide as the hand */
 #label > span { grid-area: 1 / 1; position: relative; white-space: nowrap }
 #label > span::after { content: ""; position: absolute; inset: auto 0 -.35em; height: 1px; background: currentColor; opacity: .55; transform: scaleX(var(--got, 0)); transform-origin: left; transition: transform .5s ease-out } /* what has arrived so far */
 .fatal #label > span { white-space: normal; max-width: min(22em, 84vw); text-wrap: balance }

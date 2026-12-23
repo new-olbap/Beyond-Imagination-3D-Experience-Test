@@ -13,7 +13,7 @@ The page is not a page. It is a slab of glazed porcelain, exactly as large as yo
 | ![Through the pieces of the broken moon](docs/6-moon.jpg) | ![The leap from the sea to the moon](docs/7-leap.jpg) |
 | ![The page, mended, opens like a flower](docs/8-page.jpg) | ![The permanent collection](docs/9-gallery.jpg) |
 
-All pictures are photographs of the running piece, taken by `tools/play.mjs`.
+All pictures are photographs of the running piece.
 
 ## Run it
 
@@ -48,12 +48,12 @@ Lancez `node serve.mjs`, puis ouvrez <http://localhost:5173>. Déplacez-vous : l
 <details>
 <summary><b>What happens</b> (this spoils it)</summary>
 
-One continuous take of about four minutes, then a place where you can stay.
+One continuous take of about three minutes, then a place where you can stay.
 
 | | |
 |---|---|
 | **The page** | Three touches. The cracks start where you touch, creep, and cut the words apart. The page falls out of its frame in slow motion, and something that was flying towards you is in the way. |
-| **The swallow** | The label floats on lacquer. Two of its words sink: "Please touch." You mend the bird you have just hit; it shakes itself, sings, and leaves over the sea. |
+| **The swallow** | The label floats on lacquer. Two of its words sink: "Please touch." You mend the bird you have just hit; it shakes itself, sings, and leaves over the sea, through a broken jar as tall as a house. |
 | **The orchard** | Dead trees of blue and white porcelain on a small island. Gold climbs from the roots, and it is spring. |
 | **The island** | "This is not an island." A whale of 180 metres, made of the shards of every vessel that ever broke. |
 | **The flight** | It dives, leaves the sea with the orchard on its back, and ploughs through the pieces of a broken moon while a whole flock of swallows overtakes you. |
@@ -66,7 +66,7 @@ Hidden things: say you are *sorry* (type it) and see what the label answers. The
 
 ## How it is made
 
-Hand-written ES modules, GLSL and Python, about 5,500 lines of JavaScript and shaders in `src/`. The only library is [three.js](https://threejs.org) r187, for its scene graph and maths; every material, effect and simulation below is written for this piece.
+Hand-written ES modules, GLSL and Python, about 5,700 lines of JavaScript and shaders in `src/`. The only library is [three.js](https://threejs.org) r187, for its scene graph and maths; every material, effect and simulation below is written for this piece.
 
 **Breaking and mending**
 - *Shard solver* (`src/sim/shards.js`): every body is one mesh cut into up to 2,805 rigid shards with real thickness, bevels and raw clay inside. The CPU owns one transform per shard, the GPU reads them from a texture, so a whole whale is one draw call. Pieces fly, splash, float and ride the waves; called back, they arrive with momentum, overshoot and settle.
@@ -88,14 +88,14 @@ Hand-written ES modules, GLSL and Python, about 5,500 lines of JavaScript and sh
 **Everything else**
 - Sculptures (`tools/`): signed distance fields and lathes written in Python, meshed, painted and fractured by the scripts in this repository. The motifs are painted by a brush engine. There is no downloaded model, texture, photograph or sound.
 - Sound (`src/audio/`): synthesised when you arrive, in a worker. Breaking, chiming, wings, whale song and an adaptive score, placed in space, all on one harmony, following what you do.
-- Camera (`src/story/rig.js`): one operator on springs. Acts only move its goals, so nothing ever cuts or snaps, and it behaves the same at 30 and at 120 images a second.
+- Camera (`src/story/rig.js`): one operator on springs. Acts only move its goals, so nothing ever cuts or snaps, and it behaves the same at 30 and at 120 images a second. On a screen taller than wide, some shots have a framing of their own and the others open their angle.
 - Story (`src/story/`): each act is a generator that waits for you, with a way forward if you do nothing.
 
 *Why not WebGPU?* It would have brought nothing you can see here, and one code path that could be checked from beginning to end was worth more than two. WebGL 2 it is, everywhere.
 
 ## Picture quality
 
-*Automatic* starts at High, watches the real pace of the images, and gives up resolution first, then a tier. It climbs back after a long calm. Content never changes.
+*Automatic* starts at High (at Balanced on a phone), watches the real pace of the images, and gives up resolution first, then a tier. It climbs back after a long calm. Content never changes.
 
 | | Largest picture | Shadows | Reflections | Ambient occlusion | Depth of field | Motion blur |
 |---|---|---|---|---|---|---|
@@ -110,7 +110,7 @@ Hand-written ES modules, GLSL and Python, about 5,500 lines of JavaScript and sh
 
 Everything was built and checked on a small server (four cores of a 2.1 GHz Xeon) that has **no graphics card**. So there is one thing missing here: **the number of images per second on real hardware**. The aim was 60 on a MacBook Air M5 and on an RTX 4060; nobody has checked it yet. *Automatic* is there for that reason: it looks at the real pace and adapts.
 
-What could be measured there, over a whole visit at *High*, per image:
+What could be measured there, over a whole visit at *High*, per image. These numbers belong to the version of 22 December 2026 (`b482b2a`); the light, the framings and the levels of the sound have changed since, and they were not taken again:
 
 | | Triangles | Draw calls | Script time: mean / 90 % under |
 |---|---|---|---|
@@ -134,8 +134,8 @@ What could be measured there, over a whole visit at *High*, per image:
 
 - Not yet seen on a real graphics card (see above). If it is slow on yours, choose *Balanced* in the menu.
 - The shaders are compiled before the first image so that nothing stutters later; on Windows this can take some seconds under "Please wait."
-- Phones are supported in the layout and the controls, not tuned for: expect the lower tiers.
-- Shards do not collide with each other, only with the lacquer and with the whale. What it touches is felt to about a metre on its porcelain, to three in the crowns of its trees.
+- Phones: the shots that need it have a second framing for a tall screen, the others open their angle, and the piece starts at *Balanced* there. It was checked in a browser that imitates one, never on a real phone.
+- Shards do not collide with each other, only with the lacquer and with the whale. What it touches is felt to about a metre on its porcelain, to five in the crowns of its trees, where there is air between the branches.
 - Reflections on the lacquer are true; porcelain and gold mirror the lights, the drop and the night, not each other.
 - If the browser takes the graphics card away (driver reset, laptop waking up), the page reloads and the story starts again.
 
@@ -145,7 +145,7 @@ What could be measured there, over a whole visit at *High*, per image:
 npm test
 ```
 
-runs 50 tests in about two minutes (Node 22.15 or later): the whole story played without a picture by a curious visitor and by one who touches nothing, the camera at several image rates, the fracture, the quality control, and the whale: that it never slides, turns on the spot or jumps, that what it meets gives way when it is touched and not before, and that nothing goes through it, or through you. One test opens the real page in Chromium and touches it; it needs the line below, and is skipped without it.
+runs 55 tests in about two minutes (Node 22.15 or later): the whole story played without a picture by a curious visitor and by one who touches nothing, the camera at several image rates, the fracture, the quality control, and the whale: that it never slides, turns on the spot or jumps, that what it meets gives way when it is touched and not before, and that nothing goes through it, or through you. One test opens the real page in Chromium and touches it; it needs the line below, and is skipped without it.
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium
@@ -157,10 +157,33 @@ node tools/play.mjs shots --quality high --draw 12 --sea
 
 plays the story in headless Chromium with a simulated visitor and photographs it.
 
+`tools/film/` holds the vertical film for phones: the same story, told by a voice in three parts of about a minute, with no text on the pictures. `lines.json` is what the voice says and `say.py` reads it aloud; `story.py` hangs every shot, dissolve and chord on the seconds of that voice. `capture.mjs` films the quick shots at 24 pictures a second and the calm ones at 12, `between.py` computes the pictures that are missing, `mix.py` lays the voice over the instruments and noises of the piece, `cut.py` puts it together (`pip install numpy scipy soundfile opencv-python-headless sherpa-onnx`, ffmpeg, and the voice: `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2`, from the [models of sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models), unpacked here):
+
+```bash
+node tools/film/samples.mjs shots/film/samples
+```
+
+```bash
+python tools/film/say.py sherpa-onnx-supertonic-3-tts-int8-2026-05-11 shots/film/voice && python tools/film/story.py shots/film/voice shots/film
+```
+
+```bash
+node tools/film/capture.mjs shots/film/shots.json shots/film/pictures --size 900x1600 && python tools/film/between.py shots/film/pictures
+```
+
+```bash
+python tools/film/mix.py shots/film/cut.json 1 shots/film/pictures shots/film/1.wav --voice shots/film/voice --samples shots/film/samples
+```
+
+```bash
+python tools/film/cut.py shots/film/cut.json 1 shots/film/pictures part1.mp4 --audio shots/film/1.wav
+```
+
 `tools/assets/` holds the sculptures, in Python 3.13 (`pip install numpy scipy numba scikit-image pillow bpy`): `whale.py`, `swallow.py` and `trees.py` carve them, `bake.py` breaks them into `assets/*.bin`; `vessels.py` and `moon.py` do both; `cobalt.py` paints the motifs.
 
 ## Credits
 
 - [three.js](https://threejs.org), MIT licence (`vendor/three/LICENSE`).
 - [Shippori Mincho](https://github.com/fontdasu/ShipporiMincho) by FONTDASU, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`), cut down to the letters used here.
+- The voice of the film: [Supertonic 3](https://github.com/supertone-inc/supertonic) by Supertone, code under the MIT licence, model under OpenRAIL-M, run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), Apache 2.0. It is a synthetic voice. Neither is needed by the piece itself.
 - In homage to the anonymous menders of *kintsugi* and *yobitsugi* (mending with pieces from other vessels), to the painters of blue and white porcelain, and to the white *qingbai* ware of Jingdezhen.

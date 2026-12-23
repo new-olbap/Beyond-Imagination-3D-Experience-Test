@@ -14,6 +14,7 @@ export const G = {
   uHorizon: v3(.016, .024, .040),
   uGround: v3(.0035, .0028, .0026),
   uGlow: v3(.15, .18, .225),       // haze lit by the moon around its direction
+  uHalo: { value: new THREE.Vector4(0, 0, -1, 0) }, // where the mended moon is, how bright the mist around it
   uGold: { value: new THREE.Vector4(0, 1, 0, .02) }, // the visitor: position, radius
   uGoldCol: v3(0, 0, 0),
   uSeaWave: f(null), uSeaWindow: f(null), // the waves, for whatever floats on them
@@ -61,7 +62,7 @@ export const LIGHT = /* glsl */`${DAZZLE}
 uniform float uTime; uniform vec3 uEye;
 uniform vec3 uMoonDir, uMoonCol, uZenith, uHorizon, uGround, uGlow, uGoldCol; uniform float uMoonAng; uniform vec4 uGold;
 uniform vec3 uBoxDir[3], uBoxU[3], uBoxV[3], uBoxCol[3];
-uniform vec4 uFog; uniform highp sampler2DShadow uShadow; uniform mat4 uShadowMat; uniform vec3 uShadowTexel; uniform float uDetail;
+uniform vec4 uFog, uHalo; uniform highp sampler2DShadow uShadow; uniform mat4 uShadowMat; uniform vec3 uShadowTexel; uniform float uDetail;
 
 float sq(float x){ return x*x; }
 /* sky without the moon body; blur 0..1 widens every feature */
@@ -70,6 +71,8 @@ vec3 skyBase(vec3 d, float blur){
   float m = max(dot(d, uMoonDir), 0.); c += uGlow * (pow(m, mix(26., 3., blur)) * .55 + pow(m, 5.) * .16) * smoothstep(-.35, .12, y);
   return mix(uGround, c, smoothstep(-.03 - blur*.75, .03 + blur*.75, y));
 }
+/* the mist around the mended moon, once it no longer is the lamp of the scene but a body in it */
+vec3 halo(vec3 d){ float m = max(dot(d, uHalo.xyz), 0.); return uHalo.w*(vec3(.17, .24, .42)*pow(m, 22.)*.30 + vec3(.08, .13, .27)*pow(m, 6.)*.13); }
 /* what a polished thing sees: sky, moon disc, soft boxes, the horizon */
 vec3 envSpec(vec3 r, float rough){
   float b = rough*rough; vec3 c = skyBase(r, sqrt(b));
@@ -101,8 +104,9 @@ vec3 lit(Surf s){
   vec3 L = uGold.xyz - s.p; float D2 = dot(L, L), R = uGold.w; vec3 Ln = L/sqrt(D2); s.ao *= 1. - .8*clamp(dot(s.n, Ln)*R*R/D2, 0., 1.); /* what the gold drop nearly touches sees less of the sky */
   vec3 r = reflect(-s.v, s.n); float so = clamp(pow(nv + s.ao, exp2(-16.*s.rough - 1.)) - 1. + s.ao, 0., 1.);
   c += s.albedo * envDiff(s.n) * s.ao * mix(vec3(1), s.albedo*.6 + .4, 1. - s.ao);
-  c += envSpec(r, s.rough) * envBRDF(s.F0, s.rough, nv) * so;
-  if(s.F0.r > .3) c += s.F0 * (uMoonCol*.045 + uGlow*.22 + uHorizon*1.4) * (.14 + 1.75*smoothstep(-.30, .38, r.y)*(1. - .62*smoothstep(.45, .97, r.y))) * (.45 + .55*s.ao); /* gold leaf is a thousand small mirrors, some of them always see the light: brightest towards the horizon, dark towards the ground. Without this the seams turn brown at night */
+  float metal = step(.3, s.F0.r), room = metal*smoothstep(.2, .5, uHorizon.g); /* in a white room gold is only gold where it mirrors something darker than the walls */
+  c += envSpec(r, s.rough) * envBRDF(s.F0, s.rough, nv) * so * mix(1., .22 + .9*smoothstep(-.4, .3, r.y + .5*r.x), room);
+  if(metal > 0.) c += (1. - room) * s.F0 * (uMoonCol*.045 + uGlow*.22 + uHorizon*1.4) * (.14 + 1.75*smoothstep(-.30, .38, r.y)*(1. - .62*smoothstep(.45, .97, r.y))) * (.45 + .55*s.ao); /* gold leaf is a thousand small mirrors, some of them always see the light: brightest towards the horizon, dark towards the ground. Without this the seams turn brown at night */
   /* moon: the only light that casts shadows */
   float sh = shadowAt(s.p, s.n), nl = dot(s.n, uMoonDir), d = max((nl + s.wrap)/sq(1. + s.wrap), 0.);
   vec3 h = normalize(s.v + uMoonDir); float sa = max(a, uMoonAng*.35);
@@ -117,7 +121,7 @@ vec3 lit(Surf s){
 /* height fog lit by the moon, integrated along the view ray */
 vec3 fogged(vec3 c, vec3 p){
   vec3 d = p - uEye; float t = length(d); d /= max(t, 1e-4); float k = uFog.y*d.y, e = uFog.x*exp(-uFog.y*max(uEye.y - uFog.z, 0.))*(abs(k*t) > 1e-3 ? (1. - exp(-k*t))/k : t);
-  float f = 1. - exp(-max(e, 0.)*uFog.w); vec3 fc = skyBase(normalize(vec3(d.x, abs(d.y)*.5 + .015, d.z)), .25);
+  float f = 1. - exp(-max(e, 0.)*uFog.w); vec3 far = normalize(vec3(d.x, abs(d.y)*.5 + .015, d.z)), fc = skyBase(far, .25) + halo(far);
   return dim(mix(c, fc, f));
 }
 `;

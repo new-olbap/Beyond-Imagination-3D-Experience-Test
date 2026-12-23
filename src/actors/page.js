@@ -27,7 +27,7 @@ export class Page {
 
   build(opts) {
     const old = this.set, flat = old?.mat.main.uniforms.uFlat.value ?? new THREE.Vector4(...PAPER, this.flat); if (old) { old.object.removeFromParent(); this.old?.dispose(); this.old = old; } // kept until the next one: three deletes the programs of a material nobody uses, and compiles them again in the middle of a blow
-    const s = this.set = new ShardSet(this.slab.build(triangulate, opts), { mode: PAINT.PAGE, seed: 5, ceramic: { uLabel: { value: this.tex }, uPage: { value: this.box }, uFlat: { value: flat }, uShade: { value: this.shade }, uThin: { value: .35 }, uSize: { value: .16 } }, seam: { uSeam: { value: new THREE.Vector4(.0042, .0024, .9, 9) }, uSize: { value: .16 } } });
+    const s = this.set = new ShardSet(this.slab.build(triangulate, opts), { mode: PAINT.PAGE, seed: 5, ceramic: { uLabel: { value: this.tex }, uPage: { value: this.box }, uFlat: { value: flat }, uShade: { value: this.shade }, uThin: { value: .35 }, uGilt: { value: 1 }, uSize: { value: .16 } }, seam: { uSeam: { value: new THREE.Vector4(.0060, .0034, 1.1, 14) }, uSize: { value: .16 } } });
     this.spans = this.lost = null; s.root.p.copy(CENTRE); s.now = this.w.now; s.mend(); this.object.add(s.object); this.w.wire(s, .35); return s;
   }
 
@@ -48,7 +48,7 @@ export class Page {
 
   /** The end of the story: standing again, every crack filled with gold that runs out from the first blow. The word the sea kept is solid gold: it now says the opposite. */
   restore(delay = 1.2) {
-    this.gone = false; this.wave = null; this.afloat = []; this.pushed = null; this.flat = this.flatGoal = .4; const s = this.build({ bevel: .0016, gold: true }), [x, y] = this.touches[0] ?? [0, 0]; s.bias = null; s.mend(delay); s.seamMat.uniforms.uFlow.value.set(x, y, 0, 1.6); s.seamMat.uniforms.uSeam.value.set(.0062, .0034, 1.1, 14);
+    this.gone = false; this.wave = null; this.afloat = []; this.pushed = null; this.flat = this.flatGoal = .4; const s = this.build({ bevel: .0016, gold: true }), [x, y] = this.touches[0] ?? [0, 0]; s.bias = null; s.mend(delay); s.seamMat.uniforms.uFlow.value.set(x, y, 0, 2.4); s.seamMat.uniforms.uSeam.value.set(.0062, .0034, 1.1, 14);
     this.opening = 0; this.centre = null; this.object.visible = true; return s;
   }
   /** Not broken this time: it opens along the gold, like a flower around the visitor's finger. */

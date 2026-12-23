@@ -57,7 +57,7 @@ void main(){
   /* where a crest is thin the night shines through it, amber like lacquer against a lamp */
   col += vec3(.105, .040, .010)*far*smoothstep(.2, 5., w.x)*(.25 + .75*clamp(length(w.yz)*3., 0., 1.));
   /* the path of the moon: wavelets too small to be drawn, each holding a piece of it */
-  if(far > 0. && dot(uGlade, vec3(1.)) > 0.){ vec3 L = uMoonAt.xyz - vP; float D = length(L), a = uMoonAt.w/D*.5; vec3 h = normalize(v + L/D); vec2 e = -h.xz/h.y - s, g = e + ripples(q*vec2(.45, 1.) + uTime*.6, px*5.)*(.06 + sqrt(lost)*7.); float near = dot(e, e)/(a*a), hit = smoothstep(1.2, .5, length(g)/a); col += uGlade*far*hit*smoothstep(.5, 1.6, near)*(.055 + .945*pow(max(1. - dot(v, h), 0.), 5.)); }
+  if(far > 0. && dot(uGlade, vec3(1.)) > 0.){ vec3 L = uMoonAt.xyz - vP; float D = length(L), a = uMoonAt.w/D*.5; vec3 h = normalize(v + L/D), M = uMoonAt.xyz - uEye, k = normalize(v + normalize(M)); float A = uMoonAt.w/length(M)*.5; /* it hangs so near that its true path would stop halfway: the road is lit as if it were a real moon, far away */ vec2 e = -h.xz/h.y - s, g = -k.xz/k.y - s + ripples(q*vec2(.45, 1.) + uTime*.6, px*5.)*(.06 + sqrt(lost)*7.); float near = dot(e, e)/(a*a), hit = .5*smoothstep(1.2, .5, length(g)/A); col += uGlade*far*hit*smoothstep(.5, 1.6, near)*(.055 + .945*pow(max(1. - dot(v, h), 0.), 5.)); }
   float g = seaGold(vP.xz)*uFilm;
   if(g > .002){
     /* leaf on lacquer: a thick rim, slow wrinkles, fine grain; it mirrors the same night, in gold */

@@ -58,8 +58,8 @@ export class ShardSet {
     this.home(); for (let i = 0; i < n; i++) { this.D.set(this.H.subarray(i * 8, i * 8 + 8), i * 8); this.D[i * 8 + 3] = -2; }
   }
 
-  /** What is worth drawing. k: 1 glaze, 2 and bevels (all an intact body ever shows), 3 and broken edges, 4 and the inside; share: thick parts first. */
-  detail(k, share = 1) { this.level = k; this.share = share; const n = Math.min(k, this.intact ? 2 : 4); let c = 0; for (let i = 0; i < n; i++) c += this.groups[i]; const cut = x => Math.ceil(x * share / 3) * 3; this.geo.setDrawRange(0, share < 1 ? cut(this.groups[0]) : c); for (const o of [this.caster, this.image]) o?.geometry.setDrawRange(0, cut(this.groups[0])); }
+  /** What is worth drawing. deep: the water sees the inside too. k: 1 glaze, 2 and bevels (all an intact body ever shows), 3 and broken edges, 4 and the inside; share: thick parts first. */
+  detail(k, share = 1) { this.level = k; this.share = share; const n = Math.min(k, this.intact ? 2 : 4); let c = 0; for (let i = 0; i < n; i++) c += this.groups[i]; const cut = x => Math.ceil(x * share / 3) * 3; this.geo.setDrawRange(0, share < 1 ? cut(this.groups[0]) : c); for (const o of [this.caster, this.image]) o?.geometry.setDrawRange(0, this.deep && o === this.image ? c : cut(this.groups[0])); }
   /** Before the gold there is nothing to draw between the shards. */
   set gold(on) { if (this.seam) this.seam.userData.gold = this.seam.visible = on; }
 
@@ -189,6 +189,7 @@ export class ShardSet {
   }
 
   update(dt, now) {
+    while (this.awake && dt > .03) { this.update(dt / 2, now - dt / 2); dt /= 2; } // with longer steps the smallest pieces hop on the lacquer for ever
     this.now = now; this.clock += dt * this.pull; if (!this.awake && !this.rig) return;
     const { n, D, H, V, A, from, O, OV, hot, bias, mode, U, R, radius, N, size, root: { p: rp, q: rq } } = this; if (this.rig) this.home();
     let busy = 0, far = 0; const back = (1 - this.pull) * .3, g = this.gravity, damp = Math.exp(-dt * .35), wetDamp = Math.exp(-dt * 5.5), K = 900, C = 17, steps = Math.ceil(dt * 90), h = dt / Math.max(steps, 1);

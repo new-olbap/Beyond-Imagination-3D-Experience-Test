@@ -28,7 +28,7 @@ export class World {
   constructor(canvas, ui, tier) {
     this.ui = ui; this.tier = tier; this.engine = new Engine(canvas, tier.sea); this.renderer = this.engine.renderer; this.scene = this.engine.scene; this.camera = this.engine.camera; this.sea = this.engine.sea;
     this.post = new Post(this.renderer); this.rig = new Rig(this.camera); this.light = new Light(this.engine, this.post); this.input = new Input(canvas); this.audio = new AudioEngine();
-    this.drop = new Drop(); this.dust = new Dust(this.renderer, tier.dust); this.scene.add(this.drop.object); this.drop.light = 0;
+    this.drop = new Drop(); this.dust = new Dust(this.renderer, tier.dust); this.scene.add(this.drop.object); this.drop.light = 0; this.gold = 200; this.haste = this.tow = 1; /* the clock of the gold; how fast its thread ages, how much of the shot's speed carries it */
     this.now = 200; // gold older than this is cold
     this.real = 0; this.slow = new Follow(1); this.slowGoal = 1; this.slowLag = .3; this.pull = new Follow(0); this.size = new Follow(Math.log(.012)); this.sizeGoal = .012; this.actors = []; this.sound = {}; this.reach = null; this.plops = 0; this.fade = new Follow(0); this.fadeGoal = 0;
     this.post.params.focalLength = 100;
@@ -37,7 +37,7 @@ export class World {
   async load(step) {
     const [tex, ...bins] = await Promise.all([loadCobalt(this.renderer, COBALT.map(n => `./assets/cobalt/${n}.webp`), this.tier.cobalt, step), ...BINS.map(async n => [n, await loadBin(`./assets/${n}.bin`, step)])]);
     G.uCobalt.value = tex; this.assets = Object.fromEntries(bins); // the whole night exists from the start: its broken moon is there to be seen as soon as the page falls
-    this.moon = this.add(new Moon(this)); this.vessels = this.add(new Vessels(this)); this.whale = this.add(new Whale(this)); this.orchard = this.add(new Orchard(this, this.whale)); this.swallow = this.add(new Swallow(this)); this.flock = this.add(new Flock(this)); this.light.moonAt = AT; this.ways = ways(this); this.rig.clear = p => this.whale.solid && this.whale.hull.clear(p, 2.5); this.drop.clear = p => this.whale.solid && this.whale.hull.clear(p, this.drop.scale * 2); this.night(false);
+    this.moon = this.add(new Moon(this)); this.vessels = this.add(new Vessels(this)); this.whale = this.add(new Whale(this)); this.orchard = this.add(new Orchard(this, this.whale)); this.swallow = this.add(new Swallow(this)); this.flock = this.add(new Flock(this)); this.light.moonAt = AT; this.ways = ways(this); const clear = (p, w, v) => { this.vessels.clear(p, v); if (this.whale.solid) this.whale.hull.clear(p, w); }; this.rig.clear = p => clear(p, 2.5, .45); this.drop.clear = p => clear(p, this.drop.scale * 2, this.drop.scale * 2); this.night(false);
   }
   /** Show or hide everything that waits behind the page. */
   night(on) { for (const a of [this.moon, this.vessels, this.whale, this.orchard, this.swallow, this.flock]) a.object.visible = on; this.sound.night = +on; }
@@ -98,7 +98,7 @@ export class World {
   poke() { if (this.vessels.strike()) return true; const { moon: m } = this, h = this.pick(m.set); if (!h) return false; this.hear('ring', m.set.at(h.i), { size: .9 }); m.knock(h.i); return true; }
 
   /** How large the gold is at `s` metres from the eye: close to the lens it shrinks, or it would hide what it mends. */
-  #gold(s) { return Math.min(Math.exp(this.size.x[0]), s * .13 * Math.tan(this.camera.fov * Math.PI / 360)); }
+  #gold(s, k = Math.min(1, this.camera.aspect)) { return Math.min(Math.exp(this.size.x[0]), s * .13 * k * Math.tan(this.camera.fov * Math.PI / 360)); } // a tall window sees less at the sides, and there it hides as much
 
   /** The visitor's hand in the world: at focus distance, or skimming whatever is in front. */
   aim(out = F) {
@@ -114,7 +114,7 @@ export class World {
     const pull = this.pull.to([(input.hold && this.canHold) || this.auto ? 1 : 0], input.hold ? .35 : .55, dt).x[0];
     this.direct?.(d, dt); for (const a of this.actors) a.update(d, now, pull, dt); // first everybody moves, then the camera looks: the other way round, what it follows is one image ahead, near or far as the image was short or long
     const cut = !rig.aim; rig.update(dt, now, input.seen ? input.x : 0, input.seen ? input.y : 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-    this.size.to([Math.log(this.sizeGoal)], this.sizeLag ?? 1.5, dt); drop.target.copy(this.aim()); if (cut) drop.reset(...drop.target); /* it does not have to fly there */ drop.scale = this.#gold(camera.position.distanceTo(P.copy(drop.vel).multiplyScalar(dt).add(drop.pos))); drop.hold = pull; drop.carry.copy(rig.goal.carry?.() ?? ZERO).multiplyScalar(d / Math.max(dt, 1e-6)); drop.update(Math.max(d, dt * .35), this.real + 200, camera); // the gold is alive even when time is not
+    this.size.to([Math.log(this.sizeGoal)], this.sizeLag ?? 1.5, dt); drop.target.copy(this.aim()); if (cut) drop.reset(...drop.target); /* it does not have to fly there */ const near = camera.position.distanceTo(P.copy(drop.vel).multiplyScalar(dt).add(drop.pos)); drop.scale = this.#gold(near); drop.gain = Math.min(2, (this.#gold(near, 1) / drop.scale) ** 2); /* smaller, it still lights as much */ drop.hold = pull; const h = Math.max(d, dt * .35); /* the gold is alive even when time is not */ drop.carry.copy(rig.goal.carry?.() ?? ZERO).multiplyScalar(this.tow * d / Math.max(h, 1e-6)); drop.update(h, this.gold += dt * this.haste, camera);
     this.wake(d); light.update(dt, camera.position); this.owed = (this.owed ?? 0) + d; this.fade.to([this.fadeGoal], this.fadeLag ?? 2, dt);
     const e = camera.matrixWorld.elements; audio.setListener(camera.position.toArray(), [-e[8], -e[9], -e[10]], [e[4], e[5], e[6]]); audio.update(dt, { ...this.sound, timeScale: speed, ...this.#heard(dt, pull) });
     if (this.blind) return; // the lab skips pictures nobody will see
@@ -126,7 +126,7 @@ export class World {
   /** What the ear learns from the picture: the wind of the take, the sea under it, and the gold when it is moved or runs into a mend. */
   #heard(dt, pull) {
     const { drop, camera: { position: c }, rig } = this, air = this.air = (this.seat ??= c.clone()).distanceTo(c) / Math.max(dt, 1e-3); this.seat.copy(c);
-    return { speed: clamp(air / (18 + rig.focus * .25)), sea: this.sound.night * Math.exp(-c.y / 60), flow: Math.max(pull, drop.light * .4 * clamp(P.copy(drop.vel).sub(drop.carry).length() / (drop.scale * 40))) };
+    return { speed: clamp(air / (18 + rig.focus * .25)), sea: this.sound.night * Math.exp(-c.y / 60), flow: Math.max(pull, clamp(drop.light) * .4 * clamp(P.copy(drop.vel).sub(drop.carry).length() / (drop.scale * 40))) };
   }
 
   /** The lens, in metres, for the dust: it blurs its own flakes. */

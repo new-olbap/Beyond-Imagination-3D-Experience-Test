@@ -20,7 +20,7 @@ export class Director {
     const i = world.input; i.onDown = () => { world.audio.unlock(); this.act?.down?.(); }; i.onUp = () => { world.audio.unlock(); this.act?.up?.(); }; i.onTap = () => this.act?.tap?.();
   }
   play(n, cold = true) {
-    this.act?.leave?.(); this.n = Math.min(Math.max(n | 0, 0), ACTS.length - 1); const a = this.act = new ACTS[this.n](this.w); Object.assign(this.w.sound, { act: this.n, mend: 0, tension: 0 }); a.enter?.(cold); this.script = new Script(a.script());
+    this.act?.leave?.(); this.n = Math.min(Math.max(n | 0, 0), ACTS.length - 1); const a = this.act = new ACTS[this.n](this.w); Object.assign(this.w.sound, { act: this.n, mend: 0, tension: 0, inside: 0, lift: 0 }); a.enter?.(cold); this.script = new Script(a.script());
   }
   /** Someone typed that they are sorry: it is heard, and every repair in the world lights up from its heart. */
   forgive() { const { w } = this; w.ui.aside('sorry'); w.hear('resonance', w.drop.pos, { size: .4 }); for (const b of [w.page, w.swallow, w.whale, w.moon, ...w.vessels.all, ...w.orchard.trees]) b?.set?.ring(b.set.root.p, 2.4); }

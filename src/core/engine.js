@@ -48,7 +48,7 @@ export class Engine {
     lacquer.mesh.visible = this.seaVisible && camera.position.y > 0;
     if (lacquer.mesh.visible) {
       const e = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), d = new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld), u = new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld);
-      mc.position.set(e.x, -e.y, e.z); mc.up.set(-u.x, u.y, -u.z); mc.lookAt(e.x + d.x, -e.y - d.y, e.z + d.z); mc.updateMatrixWorld(); mc.projectionMatrix.copy(camera.projectionMatrix); mc.projectionMatrix.elements[0] /= 1.12; mc.projectionMatrix.elements[5] /= 1.12; // waves look past the edge of the picture
+      mc.position.set(e.x, -e.y, e.z); mc.up.set(-u.x, u.y, -u.z); mc.lookAt(e.x + d.x, -e.y - d.y, e.z + d.z); mc.updateMatrixWorld(); mc.projectionMatrix.copy(camera.projectionMatrix); { const P = mc.projectionMatrix.elements; P[0] /= 1.12; P[8] /= 1.12; P[5] /= 1.12; P[9] /= -1.12; } // waves look past the edge of the picture; a lens that is off centre (setViewOffset) is so upside down here
       const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), .02).applyMatrix4(mc.matrixWorldInverse), c = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), P = mc.projectionMatrix.elements; // oblique near plane: nothing below the surface
       const q = new THREE.Vector4((Math.sign(c.x) + P[8]) / P[0], (Math.sign(c.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); c.multiplyScalar(2 / c.dot(q)); P[2] = c.x; P[6] = c.y; P[10] = c.z + 1; P[14] = c.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert();
       lacquer.uniforms.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse);

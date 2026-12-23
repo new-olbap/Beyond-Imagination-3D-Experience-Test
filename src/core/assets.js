@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const TYPE = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u2: Uint16Array, i4: Int32Array, u4: Uint32Array, f4: Float32Array };
 
 /** All the files of loadBin() and loadCobalt(), in bytes. A test compares it with the disk. */
-export const WEIGHT = 24038351;
+export const WEIGHT = 24174861;
 
 /** The body of a file; step(bytes) hears of every piece that arrives. */
 async function take(url, step) {
